@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.InputFilter
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.TextView
 import android.widget.ArrayAdapter
 import android.widget.Toast
@@ -21,6 +22,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import org.json.JSONArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +46,10 @@ class AddTripActivity : AppCompatActivity() {
     private lateinit var etDriverFee: TextInputEditText
     private lateinit var etInitialExpense: TextInputEditText
     private lateinit var etFuel: TextInputEditText
+    private lateinit var etFuelAgent: MaterialAutoCompleteTextView
+    private lateinit var tilDriver2: TextInputLayout
+    private lateinit var tilIncome: TextInputLayout
+    private lateinit var tilFuelAgent: TextInputLayout
     private lateinit var etRepair: TextInputEditText
     private lateinit var etRepairNote: TextInputEditText
     private lateinit var etOther: TextInputEditText
@@ -96,7 +102,9 @@ class AddTripActivity : AppCompatActivity() {
         setupDriverSelector()
         setupDriverSelector2()
         setupRouteSelector()
+        setupFuelAgentSelector()
         setupLineCurrencySelectors()
+        configureOptionalHintBehavior()
 
         btnSaveTrip.setOnClickListener {
             saveTrip()
@@ -126,6 +134,9 @@ class AddTripActivity : AppCompatActivity() {
         etDriver = findViewById(R.id.etDriverName)
         etDriver2 = findViewById(R.id.etDriverName2)
         etRoute = findViewById(R.id.etRoute)
+        tilDriver2 = findViewById(R.id.tilDriver2)
+        tilIncome = findViewById(R.id.tilIncome)
+        tilFuelAgent = findViewById(R.id.tilFuelAgent)
         etIncomeCurrency = findViewById(R.id.etIncomeCurrency)
         etDriverFeeCurrency = findViewById(R.id.etDriverFeeCurrency)
         etInitialExpenseCurrency = findViewById(R.id.etInitialExpenseCurrency)
@@ -136,6 +147,7 @@ class AddTripActivity : AppCompatActivity() {
         etDriverFee = findViewById(R.id.etRevenue)
         etInitialExpense = findViewById(R.id.etInitialExpenseCost)
         etFuel = findViewById(R.id.etFuelCost)
+        etFuelAgent = findViewById(R.id.etFuelAgent)
         etRepair = findViewById(R.id.etRepairCost)
         etRepairNote = findViewById(R.id.etRepairNote)
         etOther = findViewById(R.id.etOtherCost)
@@ -173,8 +185,48 @@ class AddTripActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupFuelAgentSelector() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val agents = AppDatabase.getDatabase(this@AddTripActivity).fuelAgentDao().getAll().map { it.name }
+            withContext(Dispatchers.Main) {
+                val adapter = ArrayAdapter(this@AddTripActivity, R.layout.item_driver_dropdown, agents)
+                etFuelAgent.setAdapter(adapter)
+                etFuelAgent.threshold = 0
+                etFuelAgent.setOnClickListener { etFuelAgent.showDropDown() }
+                etFuelAgent.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) etFuelAgent.showDropDown() }
+            }
+        }
+    }
+
     private fun setupAmountFormatters() {
         listOf(etIncome, etDriverFee, etInitialExpense, etFuel, etRepair, etOther).forEach { CurrencyUtils.applyAmountFormatWatcher(it) }
+    }
+
+    private fun configureOptionalHintBehavior() {
+        configureOptionalHintForField(etDriver2, tilDriver2, "Tài xế 2")
+        configureOptionalHintForField(etFuelAgent, tilFuelAgent, "Đại lý dầu")
+        configureOptionalHintForField(etIncome, tilIncome, "Thu về")
+    }
+
+    private fun configureOptionalHintForField(field: MaterialAutoCompleteTextView, layout: TextInputLayout, baseHint: String) {
+        val optionalHint = "$baseHint (không bắt buộc)"
+        layout.hint = optionalHint
+
+        field.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            layout.hint = if (hasFocus) baseHint else if (field.text.isNullOrBlank()) optionalHint else baseHint
+            if (hasFocus) {
+                field.showDropDown()
+            }
+        }
+    }
+
+    private fun configureOptionalHintForField(field: TextInputEditText, layout: TextInputLayout, baseHint: String) {
+        val optionalHint = "$baseHint (không bắt buộc)"
+        layout.hint = optionalHint
+
+        field.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            layout.hint = if (hasFocus) baseHint else if (field.text.isNullOrBlank()) optionalHint else baseHint
+        }
     }
 
     private fun setupDriverSelector() {
@@ -224,7 +276,6 @@ class AddTripActivity : AppCompatActivity() {
         val optionsWithEmpty = listOf("") + drivers
 
         etDriver2.isEnabled = true
-        etDriver2.hint = "Chọn thêm (không bắt buộc)"
 
         etDriver2.setAdapter(
             ArrayAdapter(
@@ -358,6 +409,7 @@ class AddTripActivity : AppCompatActivity() {
                 etDriverFee.setText(CurrencyUtils.formatAmount(trip.revenue))
                 etInitialExpense.setText(CurrencyUtils.formatAmount(trip.initialExpense))
                 etFuel.setText(CurrencyUtils.formatAmount(trip.fuelCost))
+                etFuelAgent.setText(trip.fuelAgent ?: "", false)
                 etRepair.setText(CurrencyUtils.formatAmount(trip.repairCost))
                 etRepairNote.setText(trip.repairNote)
                 etOther.setText(CurrencyUtils.formatAmount(trip.otherCost))
@@ -382,6 +434,7 @@ class AddTripActivity : AppCompatActivity() {
         val driverFee = CurrencyUtils.parseAmountInput(etDriverFee.text.toString())
         val initialExpense = CurrencyUtils.parseAmountInput(etInitialExpense.text.toString())
         val fuelCost = CurrencyUtils.parseAmountInput(etFuel.text.toString())
+        val fuelAgent = etFuelAgent.text.toString().trim()
         val repairCost = CurrencyUtils.parseAmountInput(etRepair.text.toString())
         val repairNote = etRepairNote.text.toString().trim()
         val otherCost = CurrencyUtils.parseAmountInput(etOther.text.toString())
@@ -411,6 +464,7 @@ class AddTripActivity : AppCompatActivity() {
             initialExpenseCurrency = initialExpenseCurrency,
             fuelCost = fuelCost,
             fuelCurrency = fuelCurrency,
+            fuelAgent = if (fuelAgent.isEmpty()) null else fuelAgent,
             repairCost = repairCost,
             repairCurrency = repairCurrency,
             repairNote = repairNote,

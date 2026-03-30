@@ -92,6 +92,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilDriver2"
                         style="@style/AppTextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -167,6 +168,7 @@
                         android:paddingBottom="6dp">
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilIncome"
                             style="@style/AppTextInputLayout"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -427,6 +429,41 @@
                                 android:textStyle="bold"
                                 android:focusable="false"
                                 android:clickable="true" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <!-- Thêm ô chọn ĐẠI LÝ DẦU -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/bg_finance_row"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="10dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="6dp">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilFuelAgent"
+                            style="@style/AppTextInputLayout"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Đại lý dầu (không bắt buộc)"
+                            app:endIconMode="dropdown_menu"
+                            app:startIconDrawable="@android:drawable/ic_dialog_info"
+                            app:startIconTint="@color/accent_blue"
+                            app:boxBackgroundColor="@android:color/transparent"
+                            app:boxStrokeColor="@android:color/transparent"
+                            app:boxStrokeWidth="0dp"
+                            app:boxStrokeWidthFocused="0dp">
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                android:id="@+id/etFuelAgent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/white"
+                                android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 

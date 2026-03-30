@@ -26,7 +26,8 @@ data class Trip(
     val otherCurrency: String = "VND",
     val repairNote: String? = null,
     val month: Int,
-    val year: Int
+    val year: Int,
+    val fuelAgent: String? = null
 ) {
     fun getOtherExpense(): Double = fuelCost + repairCost + otherCost
     fun getTotalExpense(): Double = getOtherExpense()

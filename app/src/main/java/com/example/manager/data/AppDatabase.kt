@@ -7,10 +7,12 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Trip::class, AdditionalExpense::class], version = 8, exportSchema = false)
+@Database(entities = [Trip::class, AdditionalExpense::class, FuelAgent::class, FuelHistory::class], version = 10, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun tripDao(): TripDao
     abstract fun additionalExpenseDao(): AdditionalExpenseDao
+    abstract fun fuelAgentDao(): FuelAgentDao
+    abstract fun fuelHistoryDao(): FuelHistoryDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -73,6 +75,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE trips ADD COLUMN fuelAgent TEXT")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `fuel_agents` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)")
+            }
+        }
+
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `fuel_history` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `agentName` TEXT NOT NULL,
+                        `truckName` TEXT NOT NULL,
+                        `date` INTEGER NOT NULL,
+                        `amount` REAL NOT NULL,
+                        `currency` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -93,7 +119,9 @@ abstract class AppDatabase : RoomDatabase() {
                             MIGRATION_4_5,
                             MIGRATION_5_6,
                             MIGRATION_6_7,
-                            MIGRATION_7_8
+                            MIGRATION_7_8,
+                            MIGRATION_8_9,
+                            MIGRATION_9_10
                         )
                             .build()
                         INSTANCE = instance!!

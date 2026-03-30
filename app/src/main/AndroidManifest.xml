@@ -94,6 +94,16 @@
             android:exported="false"
             android:label="Chi phí phát sinh" />
 
+        <activity
+            android:name=".FuelManagementActivity"
+            android:exported="false"
+            android:label="Quản lý xăng dầu" />
+
+        <activity
+            android:name=".FuelAgentDetailActivity"
+            android:exported="false"
+            android:label="Chi tiết đại lý" />
+
     </application>
 
 </manifest>

@@ -23,19 +23,55 @@ object CurrencyUtils {
     private const val DEFAULT_THB_TO_VND = 0.0
 
     fun getKipToVndRate(sharedPref: SharedPreferences): Double {
-        val stored = sharedPref.getFloat(PREF_RATE_KIP_TO_VND, DEFAULT_KIP_TO_VND.toFloat()).toDouble()
+        // Ưu tiên đọc từ String trước (chính xác hơn Float)
+        val stored = try {
+            val strVal = sharedPref.getString("STR_$PREF_RATE_KIP_TO_VND", null)
+            if (strVal != null) {
+                strVal.toDoubleOrNull() ?: DEFAULT_KIP_TO_VND
+            } else {
+                // Fallback: đọc từ Float cũ
+                try {
+                    sharedPref.getFloat(PREF_RATE_KIP_TO_VND, DEFAULT_KIP_TO_VND.toFloat()).toDouble()
+                } catch (e: ClassCastException) {
+                    sharedPref.getString(PREF_RATE_KIP_TO_VND, DEFAULT_KIP_TO_VND.toString())?.toDoubleOrNull() ?: DEFAULT_KIP_TO_VND
+                }
+            }
+        } catch (_: Exception) {
+            DEFAULT_KIP_TO_VND
+        }
         return roundRate(stored)
     }
 
     fun getThbToVndRate(sharedPref: SharedPreferences): Double {
-        val stored = sharedPref.getFloat(PREF_RATE_THB_TO_VND, DEFAULT_THB_TO_VND.toFloat()).toDouble()
+        // Ưu tiên đọc từ String trước (chính xác hơn Float)
+        val stored = try {
+            val strVal = sharedPref.getString("STR_$PREF_RATE_THB_TO_VND", null)
+            if (strVal != null) {
+                strVal.toDoubleOrNull() ?: DEFAULT_THB_TO_VND
+            } else {
+                // Fallback: đọc từ Float cũ
+                try {
+                    sharedPref.getFloat(PREF_RATE_THB_TO_VND, DEFAULT_THB_TO_VND.toFloat()).toDouble()
+                } catch (e: ClassCastException) {
+                    sharedPref.getString(PREF_RATE_THB_TO_VND, DEFAULT_THB_TO_VND.toString())?.toDoubleOrNull() ?: DEFAULT_THB_TO_VND
+                }
+            }
+        } catch (_: Exception) {
+            DEFAULT_THB_TO_VND
+        }
         return roundRate(stored)
     }
 
     fun saveRates(sharedPref: SharedPreferences, kipToVnd: Double, thbToVnd: Double) {
+        val roundedKip = roundRate(kipToVnd)
+        val roundedThb = roundRate(thbToVnd)
         sharedPref.edit()
-            .putFloat(PREF_RATE_KIP_TO_VND, kipToVnd.toFloat())
-            .putFloat(PREF_RATE_THB_TO_VND, thbToVnd.toFloat())
+            // Lưu bằng String để tránh mất precision (Float chỉ có ~6-7 digits)
+            .putString("STR_$PREF_RATE_KIP_TO_VND", roundedKip.toString())
+            .putString("STR_$PREF_RATE_THB_TO_VND", roundedThb.toString())
+            // Vẫn lưu Float cho backward compat, nhưng logic đọc ưu tiên String
+            .putFloat(PREF_RATE_KIP_TO_VND, roundedKip.toFloat())
+            .putFloat(PREF_RATE_THB_TO_VND, roundedThb.toFloat())
             .commit()
     }
 
@@ -48,8 +84,9 @@ object CurrencyUtils {
         return roundToUnit(converted)
     }
 
+    /** Format tỷ giá – 3 chữ số thập phân */
     fun formatRate(rate: Double): String {
-        return String.format(Locale.getDefault(), "%.2f", rate)
+        return String.format(Locale.getDefault(), "%.3f", roundRate(rate))
     }
 
     fun formatAmount(amount: Double): String {
@@ -97,12 +134,12 @@ object CurrencyUtils {
         return hashBytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun roundRate(value: Double): Double {
-        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
+    /** Làm tròn tỷ giá → 3 chữ số thập phân (fix bug trên một số máy Android) */
+    fun roundRate(value: Double): Double {
+        return BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).toDouble()
     }
 
     private fun roundToUnit(value: Double): Double {
         return BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP).toDouble()
     }
 }
-

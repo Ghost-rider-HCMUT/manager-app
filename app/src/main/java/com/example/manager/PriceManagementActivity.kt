@@ -81,23 +81,34 @@ class PriceManagementActivity : AppCompatActivity() {
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Chỉnh sửa tỷ giá")
-            .setMessage("Cập nhật tỷ giá thủ công theo nhu cầu của bạn.")
+            .setMessage("Nhập tỷ giá (tối đa 3 số thập phân). VD: 5.635")
             .setView(dialogView)
-            .setPositiveButton("CẬP NHẬT") { _, _ ->
-                val kipRate = etDialogKipRate.text?.toString()?.toDoubleOrNull()
-                val thbRate = etDialogThbRate.text?.toString()?.toDoubleOrNull()
-
-                if (kipRate == null || thbRate == null || kipRate <= 0 || thbRate <= 0) {
-                    Toast.makeText(this, "Vui lòng nhập tỷ giá hợp lệ", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                CurrencyUtils.saveRates(sharedPref, kipRate, thbRate)
-                loadExchangeRates()
-                Toast.makeText(this, "Đã cập nhật tỷ giá", Toast.LENGTH_SHORT).show()
-            }
+            .setPositiveButton("CẬP NHẬT", null)
             .setNegativeButton("HỦY", null)
             .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val kipRaw = etDialogKipRate.text?.toString()?.trim()?.replace(',', '.')
+                val thbRaw = etDialogThbRate.text?.toString()?.trim()?.replace(',', '.')
+                val kipRate = kipRaw?.toDoubleOrNull()
+                val thbRate = thbRaw?.toDoubleOrNull()
+
+                if (kipRate == null || thbRate == null || kipRate < 0 || thbRate < 0) {
+                    Toast.makeText(this, "Vui lòng nhập tỷ giá hợp lệ (≥ 0)", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+
+                // Làm tròn 3 chữ số thập phân trước khi lưu
+                val roundedKip = CurrencyUtils.roundRate(kipRate)
+                val roundedThb = CurrencyUtils.roundRate(thbRate)
+
+                CurrencyUtils.saveRates(sharedPref, roundedKip, roundedThb)
+                loadExchangeRates()
+                Toast.makeText(this, "Đã cập nhật tỷ giá: KIP=${CurrencyUtils.formatRate(roundedKip)}, THB=${CurrencyUtils.formatRate(roundedThb)}", Toast.LENGTH_LONG).show()
+                dialog.dismiss()
+            }
+        }
 
         dialog.show()
         DialogColorizer.apply(dialog, this)

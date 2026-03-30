@@ -40,6 +40,9 @@ interface TripDao {
     @Query("SELECT * FROM trips WHERE truckName = :truckName ORDER BY date DESC")
     suspend fun getAllTripsForTruck(truckName: String): List<Trip>
 
+    @Query("SELECT * FROM trips WHERE fuelAgent = :agentName ORDER BY date DESC")
+    suspend fun getTripsByFuelAgent(agentName: String): List<Trip>
+
     @Query("DELETE FROM trips WHERE truckName = :truckName")
     suspend fun deleteTripsForTruck(truckName: String): Int
 

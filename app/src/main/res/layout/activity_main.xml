@@ -132,18 +132,18 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Price Board Card -->
+            <!-- 1. DOANH THU - Đỏ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardRevenueReport"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#1E2B1E"
+                app:cardBackgroundColor="@color/dark_surface"
                 app:cardCornerRadius="16dp"
-                app:strokeColor="@color/income_green"
-                app:strokeWidth="1dp">
+                app:strokeColor="@color/rainbow_red"
+                app:strokeWidth="1.5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -151,42 +151,34 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:padding="16dp">
-
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="DOANH THU"
-                            android:textColor="@color/income_green"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
+                        android:text="DOANH THU"
+                        android:textColor="@color/rainbow_red"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_marginStart="12dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@android:drawable/ic_menu_agenda"
-                        app:tint="@color/income_green" />
+                        app:tint="@color/rainbow_red" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 2. CHI PHÍ PHÁT SINH - Cam -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAdditionalExpense"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#2B1E1E"
+                app:cardBackgroundColor="@color/dark_surface"
                 app:cardCornerRadius="16dp"
-                app:strokeColor="@color/expense_red"
-                app:strokeWidth="1dp">
+                app:strokeColor="@color/rainbow_orange"
+                app:strokeWidth="1.5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -194,40 +186,68 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:padding="16dp">
-
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="CHI PHÍ PHÁT SINH"
-                            android:textColor="@color/expense_red"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
+                        android:text="CHI PHÍ PHÁT SINH"
+                        android:textColor="@color/rainbow_orange"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_marginStart="12dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@android:drawable/ic_menu_info_details"
-                        app:tint="@color/expense_red" />
+                        app:tint="@color/rainbow_orange" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 3. QUẢN LÝ XĂNG DẦU - Vàng -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFuelManagement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/dark_surface"
+                app:cardCornerRadius="16dp"
+                app:strokeColor="@color/rainbow_yellow"
+                app:strokeWidth="1.5dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="16dp"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="QUẢN LÝ XĂNG DẦU"
+                        android:textColor="@color/rainbow_yellow"
+                        android:textStyle="bold"
+                        android:textSize="16sp" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@android:drawable/ic_dialog_info"
+                        app:tint="@color/rainbow_yellow" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4. PHÍ BAN ĐẦU - Lục -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardInitialExpense"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
                 app:cardBackgroundColor="@color/dark_surface"
                 app:cardCornerRadius="16dp"
-                android:clickable="true"
-                android:focusable="true">
+                app:strokeColor="@color/rainbow_green"
+                app:strokeWidth="1.5dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -239,27 +259,29 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="PHÍ BAN ĐẦU"
-                        android:textColor="@color/primary_gold"
+                        android:textColor="@color/rainbow_green"
                         android:textStyle="bold"
-                        android:textSize="17sp" />
+                        android:textSize="16sp" />
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
                         android:src="@android:drawable/ic_menu_upload"
-                        app:tint="@color/primary_gold" />
+                        app:tint="@color/rainbow_green" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 5. THIẾT LẬP GIÁ - Lam -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPriceSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
                 app:cardBackgroundColor="@color/dark_surface"
                 app:cardCornerRadius="16dp"
-                android:clickable="true"
-                android:focusable="true">
+                app:strokeColor="@color/rainbow_blue"
+                app:strokeWidth="1.5dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -271,27 +293,29 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="THIẾT LẬP GIÁ"
-                        android:textColor="@color/primary_gold"
+                        android:textColor="@color/rainbow_blue"
                         android:textStyle="bold"
-                        android:textSize="17sp" />
+                        android:textSize="16sp" />
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
                         android:src="@android:drawable/ic_menu_edit"
-                        app:tint="@color/primary_gold" />
+                        app:tint="@color/rainbow_blue" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 6. DANH SÁCH TÀI XẾ - Chàm -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardDriverSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
                 app:cardBackgroundColor="@color/dark_surface"
                 app:cardCornerRadius="16dp"
-                android:clickable="true"
-                android:focusable="true">
+                app:strokeColor="@color/rainbow_indigo"
+                app:strokeWidth="1.5dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -303,18 +327,18 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="DANH SÁCH TÀI XẾ"
-                        android:textColor="@color/primary_gold"
+                        android:textColor="@color/rainbow_indigo"
                         android:textStyle="bold"
-                        android:textSize="17sp" />
+                        android:textSize="16sp" />
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
                         android:src="@android:drawable/ic_menu_myplaces"
-                        app:tint="@color/primary_gold" />
+                        app:tint="@color/rainbow_indigo" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 7. QUẢN LÝ XE - Tím -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTruckManagement"
                 android:layout_width="match_parent"
@@ -323,7 +347,9 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="@color/dark_surface"
-                app:cardCornerRadius="16dp">
+                app:cardCornerRadius="16dp"
+                app:strokeColor="@color/rainbow_violet"
+                app:strokeWidth="1.5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -331,22 +357,19 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:padding="16dp">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="QUẢN LÝ XE"
-                        android:textColor="@color/primary_gold"
-                        android:textSize="17sp"
+                        android:textColor="@color/rainbow_violet"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
-
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
                         android:src="@android:drawable/ic_menu_directions"
-                        app:tint="@color/primary_gold" />
+                        app:tint="@color/rainbow_violet" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

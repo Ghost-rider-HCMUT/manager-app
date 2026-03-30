@@ -75,6 +75,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AdditionalExpenseActivity::class.java))
         }
 
+        findViewById<MaterialCardView>(R.id.cardFuelManagement).setOnClickListener {
+            startActivity(Intent(this, FuelManagementActivity::class.java))
+        }
+
         findViewById<MaterialCardView>(R.id.cardPriceSettings).setOnClickListener {
             startActivity(Intent(this, PriceManagementActivity::class.java))
         }

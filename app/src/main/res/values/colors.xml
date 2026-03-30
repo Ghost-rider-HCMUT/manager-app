@@ -27,4 +27,13 @@
     <color name="purple_700">#FF3700B3</color>
     <color name="teal_200">#FF03DAC5</color>
     <color name="teal_700">#FF018786</color>
+
+    <!-- Rainbow Palette -->
+    <color name="rainbow_red">#FF5252</color>
+    <color name="rainbow_orange">#FFAB40</color>
+    <color name="rainbow_yellow">#FFD700</color>
+    <color name="rainbow_green">#69F0AE</color>
+    <color name="rainbow_blue">#40C4FF</color>
+    <color name="rainbow_indigo">#7C4DFF</color>
+    <color name="rainbow_violet">#E040FB</color>
 </resources>

@@ -293,15 +293,30 @@ class RevenueReportActivity : AppCompatActivity() {
     }
 
     private fun exportRevenueReportPdf() {
+        if (monthTrips.isEmpty() && monthAdditionalExpenses.isEmpty()) {
+            Toast.makeText(this, "Không có dữ liệu để xuất", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val options = arrayOf("Xuất theo ngày (1 file tổng hợp)", "Xuất theo xe (mỗi xe 1 file)")
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Chọn chế độ xuất báo cáo")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> doExportByDay()
+                    1 -> doExportByTruck()
+                }
+            }
+            .setNegativeButton("HỦY", null)
+            .create()
+        dialog.show()
+        DialogColorizer.apply(dialog, this)
+    }
+
+    /** Xuất theo ngày – 1 file tổng hợp (giống cũ) */
+    private fun doExportByDay() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (monthTrips.isEmpty() && monthAdditionalExpenses.isEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@RevenueReportActivity, "Không có dữ liệu để xuất", Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-
                 val month = selectedCalendar.get(Calendar.MONTH) + 1
                 val year = selectedCalendar.get(Calendar.YEAR)
                 val monthFolder = File(getExternalFilesDir(null), "thang_$month")
@@ -309,7 +324,7 @@ class RevenueReportActivity : AppCompatActivity() {
                     throw IllegalStateException("Không thể tạo thư mục báo cáo")
                 }
 
-                val file = File(monthFolder, "Doanh thu_${month}_${year}.pdf")
+                val file = File(monthFolder, "Doanh_thu_${month}_${year}.pdf")
                 buildRevenuePdf(file, monthTrips, monthAdditionalExpenses)
 
                 withContext(Dispatchers.Main) {
@@ -330,7 +345,70 @@ class RevenueReportActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildRevenuePdf(file: File, trips: List<Trip>, additionalExpenses: List<AdditionalExpense>) {
+    /** Xuất theo xe – mỗi xe 1 file PDF riêng: xe_thuve_thang_nam.pdf */
+    private fun doExportByTruck() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val month = selectedCalendar.get(Calendar.MONTH) + 1
+                val year = selectedCalendar.get(Calendar.YEAR)
+                val monthFolder = File(getExternalFilesDir(null), "thang_$month")
+                if (!monthFolder.exists() && !monthFolder.mkdirs()) {
+                    throw IllegalStateException("Không thể tạo thư mục báo cáo")
+                }
+
+                val truckGroups = monthTrips.groupBy { it.truckName }
+                if (truckGroups.isEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@RevenueReportActivity, "Không có chuyến nào", Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
+                val createdFiles = mutableListOf<File>()
+
+                for ((truckName, truckTrips) in truckGroups) {
+                    val safeName = truckName.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().replace(" ", "_")
+                    val fileName = "${safeName}_thu_ve_${month}_${year}.pdf"
+                    val file = File(monthFolder, fileName)
+
+                    val truckExpenses = monthAdditionalExpenses.filter { it.truckName == truckName }
+                    buildRevenuePdf(file, truckTrips, truckExpenses, truckName)
+                    createdFiles.add(file)
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (createdFiles.size == 1) {
+                        val uri = FileProvider.getUriForFile(this@RevenueReportActivity, "com.example.manager.fileprovider", createdFiles.first())
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "Chia sẻ báo cáo xe"))
+                    } else {
+                        val uris = ArrayList<Uri>()
+                        for (f in createdFiles) {
+                            uris.add(FileProvider.getUriForFile(this@RevenueReportActivity, "com.example.manager.fileprovider", f))
+                        }
+                        val shareIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                            type = "application/pdf"
+                            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "Chia sẻ báo cáo theo xe"))
+                    }
+                    Toast.makeText(this@RevenueReportActivity, "Đã xuất ${createdFiles.size} file theo xe", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@RevenueReportActivity, "Lỗi xuất theo xe: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+
+    private fun buildRevenuePdf(file: File, trips: List<Trip>, additionalExpenses: List<AdditionalExpense>, truckLabel: String? = null) {
         val document = PdfDocument()
         val pageWidth = 1240
         val pageHeight = 1754
@@ -421,7 +499,8 @@ class RevenueReportActivity : AppCompatActivity() {
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
             canvas.drawColor(Color.WHITE)
-            canvas.drawText("BAO CAO DOANH THU THEO NGAY", margin.toFloat(), 90f, titlePaint)
+            val titleText = if (truckLabel != null) "DOANH THU XE: $truckLabel" else "BAO CAO DOANH THU THEO NGAY"
+            canvas.drawText(titleText, margin.toFloat(), 90f, titlePaint)
             canvas.drawText("Ngay xuat: $generatedAt", margin.toFloat(), 126f, infoPaint)
             canvas.drawText("Tong chuyen: $totalTrips", margin.toFloat(), 156f, infoPaint)
             canvas.drawText("Tong thu: ${CurrencyUtils.formatAmount(totalIncome)} VND", margin.toFloat(), 186f, infoPaint)
