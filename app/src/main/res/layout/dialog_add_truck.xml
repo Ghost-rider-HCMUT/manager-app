@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="Thông tin xe"
+        android:textColor="@color/primary_gold"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/AppTextInputLayout.DriverDialog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Tên xe"
+            app:startIconDrawable="@android:drawable/ic_menu_directions">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTruckName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textCapWords"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textColorHint="@color/text_secondary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+    </LinearLayout>
+</ScrollView>

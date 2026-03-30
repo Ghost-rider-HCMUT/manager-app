@@ -1,0 +1,473 @@
+package com.example.manager
+
+import android.app.DatePickerDialog
+import android.content.Intent
+import android.content.Context
+import android.os.Bundle
+import android.text.InputFilter
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.TextView
+import android.widget.ArrayAdapter
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.lifecycle.lifecycleScope
+import com.example.manager.data.AppDatabase
+import com.example.manager.data.DriverStore
+import com.example.manager.data.Trip
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
+import org.json.JSONArray
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.*
+
+class AddTripActivity : AppCompatActivity() {
+
+    private lateinit var etDate: TextInputEditText
+    private lateinit var etDriver: MaterialAutoCompleteTextView
+    private lateinit var etDriver2: MaterialAutoCompleteTextView
+    private lateinit var etRoute: MaterialAutoCompleteTextView
+    private lateinit var etIncomeCurrency: MaterialAutoCompleteTextView
+    private lateinit var etDriverFeeCurrency: MaterialAutoCompleteTextView
+    private lateinit var etInitialExpenseCurrency: MaterialAutoCompleteTextView
+    private lateinit var etFuelCurrency: MaterialAutoCompleteTextView
+    private lateinit var etRepairCurrency: MaterialAutoCompleteTextView
+    private lateinit var etOtherCurrency: MaterialAutoCompleteTextView
+    private lateinit var etIncome: TextInputEditText
+    private lateinit var etDriverFee: TextInputEditText
+    private lateinit var etInitialExpense: TextInputEditText
+    private lateinit var etFuel: TextInputEditText
+    private lateinit var etRepair: TextInputEditText
+    private lateinit var etRepairNote: TextInputEditText
+    private lateinit var etOther: TextInputEditText
+    private lateinit var btnSaveTrip: MaterialButton
+    
+    private var selectedCalendar = Calendar.getInstance()
+    private lateinit var truckName: String
+    private var editingTripId: Int = -1
+    private var targetMonth: Int? = null
+    private var targetYear: Int? = null
+    private lateinit var appSharedPref: android.content.SharedPreferences
+
+    companion object {
+        private const val PREF_ROUTE_FEE_DATA = "PRICE_DATA_JSON"
+        private const val PREF_GLOBAL_CURRENCY = "APP_DEFAULT_CURRENCY"
+        private const val OTHER_ROUTE_OPTION = "Khác"
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
+    }
+
+    private data class RoutePricing(
+        val name: String,
+        val driverFee: Double,
+        val income: Double
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_add_trip)
+
+        appSharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
+        truckName = intent.getStringExtra("TRUCK_NAME") ?: ""
+        editingTripId = intent.getIntExtra("TRIP_ID", -1)
+        targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }?.getIntExtra(EXTRA_TARGET_MONTH, -1)?.takeIf { it in 1..12 }
+        targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }?.getIntExtra(EXTRA_TARGET_YEAR, -1)?.takeIf { it >= 1900 }
+
+        if (targetMonth != null && targetYear != null && editingTripId == -1) {
+            selectedCalendar.set(Calendar.YEAR, targetYear!!)
+            selectedCalendar.set(Calendar.MONTH, targetMonth!! - 1)
+        }
+
+        if (truckName.isBlank()) {
+            handleMissingTruckContext()
+            return
+        }
+        
+        setupToolbar()
+        initViews()
+        setupDatePicker()
+        setupDriverSelector()
+        setupDriverSelector2()
+        setupRouteSelector()
+        setupLineCurrencySelectors()
+
+        btnSaveTrip.setOnClickListener {
+            saveTrip()
+        }
+
+        if (editingTripId != -1) {
+            loadTripForEdit()
+        }
+    }
+
+    private fun handleMissingTruckContext() {
+        if (isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java))
+        }
+        finish()
+    }
+
+    private fun setupToolbar() {
+        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbarAddTrip)
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        toolbar.setNavigationOnClickListener { finish() }
+    }
+
+    private fun initViews() {
+        etDate = findViewById(R.id.etTripDate)
+        etDriver = findViewById(R.id.etDriverName)
+        etDriver2 = findViewById(R.id.etDriverName2)
+        etRoute = findViewById(R.id.etRoute)
+        etIncomeCurrency = findViewById(R.id.etIncomeCurrency)
+        etDriverFeeCurrency = findViewById(R.id.etDriverFeeCurrency)
+        etInitialExpenseCurrency = findViewById(R.id.etInitialExpenseCurrency)
+        etFuelCurrency = findViewById(R.id.etFuelCurrency)
+        etRepairCurrency = findViewById(R.id.etRepairCurrency)
+        etOtherCurrency = findViewById(R.id.etOtherCurrency)
+        etIncome = findViewById(R.id.etIncome)
+        etDriverFee = findViewById(R.id.etRevenue)
+        etInitialExpense = findViewById(R.id.etInitialExpenseCost)
+        etFuel = findViewById(R.id.etFuelCost)
+        etRepair = findViewById(R.id.etRepairCost)
+        etRepairNote = findViewById(R.id.etRepairNote)
+        etOther = findViewById(R.id.etOtherCost)
+        btnSaveTrip = findViewById(R.id.btnSaveTrip)
+        etRoute.filters = arrayOf(InputFilter.AllCaps())
+
+        updateDateLabel()
+        setupAmountFormatters()
+    }
+
+    private fun setupRouteSelector() {
+        val routeFees = PriceLookup.loadAllRoutes(appSharedPref)
+        val options = (routeFees.map { it.name } + OTHER_ROUTE_OPTION).distinct()
+
+        val adapter = ArrayAdapter(this, R.layout.item_driver_dropdown, options)
+        etRoute.setAdapter(adapter)
+        etRoute.setDropDownBackgroundDrawable(
+            AppCompatResources.getDrawable(this, R.drawable.bg_currency_dropdown_popup)
+        )
+        etRoute.threshold = 0
+        etRoute.setOnClickListener { etRoute.showDropDown() }
+        etRoute.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) etRoute.showDropDown() }
+
+        etRoute.setOnItemClickListener { _, _, position, _ ->
+            val picked = options.getOrNull(position).orEmpty()
+            if (picked == OTHER_ROUTE_OPTION) {
+                etRoute.setText("", false)
+                etDriverFee.setText("")
+                etIncome.setText("")
+                etRoute.requestFocus()
+                return@setOnItemClickListener
+            }
+
+            applyPricingForSelectedRoute(updateIncome = true)
+        }
+    }
+
+    private fun setupAmountFormatters() {
+        listOf(etIncome, etDriverFee, etInitialExpense, etFuel, etRepair, etOther).forEach { CurrencyUtils.applyAmountFormatWatcher(it) }
+    }
+
+    private fun setupDriverSelector() {
+        val drivers = DriverStore.getDrivers(appSharedPref)
+            .map { it.name }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+
+        if (drivers.isEmpty()) {
+            etDriver.setText("", false)
+            etDriver.isEnabled = false
+            showMissingDriverDialog()
+            return
+        }
+
+        etDriver.isEnabled = true
+        etDriver.hint = "Chọn tài xế"
+
+        etDriver.setAdapter(
+            ArrayAdapter(
+                this,
+                R.layout.item_driver_dropdown,
+                drivers
+            )
+        )
+        etDriver.setDropDownBackgroundDrawable(
+            AppCompatResources.getDrawable(this, R.drawable.bg_currency_dropdown_popup)
+        )
+        etDriver.threshold = 0
+        etDriver.keyListener = null
+        etDriver.setOnClickListener { etDriver.showDropDown() }
+        etDriver.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) etDriver.showDropDown() }
+
+        if (etDriver.text.isNullOrBlank()) {
+            etDriver.setText(drivers.first(), false)
+        }
+    }
+
+    private fun setupDriverSelector2() {
+        val drivers = DriverStore.getDrivers(appSharedPref)
+            .map { it.name }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+
+        val optionsWithEmpty = listOf("") + drivers
+
+        etDriver2.isEnabled = true
+        etDriver2.hint = "Chọn thêm (không bắt buộc)"
+
+        etDriver2.setAdapter(
+            ArrayAdapter(
+                this,
+                R.layout.item_driver_dropdown,
+                optionsWithEmpty
+            )
+        )
+        etDriver2.setDropDownBackgroundDrawable(
+            AppCompatResources.getDrawable(this, R.drawable.bg_currency_dropdown_popup)
+        )
+        etDriver2.threshold = 0
+        etDriver2.setOnClickListener { etDriver2.showDropDown() }
+
+        etDriver2.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                recalculateDriverFeeBasedOnDriverCount()
+            }
+        })
+    }
+
+    private fun recalculateDriverFeeBasedOnDriverCount() {
+        applyPricingForSelectedRoute(updateIncome = false)
+    }
+
+    private fun applyPricingForSelectedRoute(updateIncome: Boolean) {
+        val currentRoute = etRoute.text.toString().trim()
+        if (currentRoute.isEmpty()) return
+
+        val pricing = PriceLookup.loadAllRoutes(appSharedPref).firstOrNull { it.name == currentRoute } ?: return
+
+        val hasDriver2 = etDriver2.text.toString().trim().isNotEmpty()
+        val finalFee = if (hasDriver2) pricing.driverFee * 2 else pricing.driverFee
+
+        if (finalFee > 0.0) {
+            etDriverFee.setText(CurrencyUtils.formatAmount(finalFee))
+            etDriverFee.setSelection(etDriverFee.text?.length ?: 0)
+        }
+
+        if (updateIncome) {
+            if (pricing.income > 0.0) {
+                etIncome.setText(CurrencyUtils.formatAmount(pricing.income))
+                etIncome.setSelection(etIncome.text?.length ?: 0)
+            } else {
+                etIncome.setText("")
+            }
+        }
+    }
+
+    private fun setupLineCurrencySelectors() {
+        val adapter = ArrayAdapter(this, R.layout.item_currency_dropdown, CurrencyUtils.CURRENCIES)
+        bindCurrencyDropdown(etIncomeCurrency, adapter)
+        bindCurrencyDropdown(etDriverFeeCurrency, adapter)
+        bindCurrencyDropdown(etInitialExpenseCurrency, adapter)
+        bindCurrencyDropdown(etFuelCurrency, adapter)
+        bindCurrencyDropdown(etRepairCurrency, adapter)
+        bindCurrencyDropdown(etOtherCurrency, adapter)
+
+        // Click vào bất kỳ đâu trên TextInputLayout parent cũng mở dropdown
+        bindParentClickToDropdown(R.id.tilIncomeCurrency, etIncomeCurrency)
+        bindParentClickToDropdown(R.id.tilDriverFeeCurrency, etDriverFeeCurrency)
+        bindParentClickToDropdown(R.id.tilInitialExpenseCurrency, etInitialExpenseCurrency)
+        bindParentClickToDropdown(R.id.tilFuelCurrency, etFuelCurrency)
+        bindParentClickToDropdown(R.id.tilRepairCurrency, etRepairCurrency)
+        bindParentClickToDropdown(R.id.tilOtherCurrency, etOtherCurrency)
+
+        // Lấy đơn vị mặc định từ thiết lập hệ thống (PREF_GLOBAL_CURRENCY)
+        val defaultGlobalCurrency = appSharedPref.getString(PREF_GLOBAL_CURRENCY, "VND") ?: "VND"
+        
+        // Ưu tiên lấy đơn vị đã dùng gần nhất cho xe này, nếu không có thì lấy mặc định hệ thống
+        val savedCurrencyRaw = appSharedPref.getString("TRUCK_CURRENCY_$truckName", defaultGlobalCurrency)
+        val savedCurrency = if (CurrencyUtils.CURRENCIES.contains(savedCurrencyRaw)) savedCurrencyRaw else "VND"
+
+        etIncomeCurrency.setText(savedCurrency, false)
+        etDriverFeeCurrency.setText(savedCurrency, false)
+        etInitialExpenseCurrency.setText(savedCurrency, false)
+        etFuelCurrency.setText(savedCurrency, false)
+        etRepairCurrency.setText(savedCurrency, false)
+        etOtherCurrency.setText(savedCurrency, false)
+    }
+
+    private fun bindParentClickToDropdown(tilId: Int, dropdown: MaterialAutoCompleteTextView) {
+        findViewById<com.google.android.material.textfield.TextInputLayout>(tilId).setOnClickListener {
+            dropdown.showDropDown()
+        }
+    }
+
+    private fun bindCurrencyDropdown(
+        view: MaterialAutoCompleteTextView,
+        adapter: ArrayAdapter<String>
+    ) {
+        view.setAdapter(adapter)
+        view.setDropDownBackgroundDrawable(
+            AppCompatResources.getDrawable(this, R.drawable.bg_currency_dropdown_popup)
+        )
+        view.threshold = 0
+        view.setOnClickListener { view.showDropDown() }
+        view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) view.showDropDown() }
+    }
+
+    private fun loadTripForEdit() {
+        btnSaveTrip.text = "CẬP NHẬT CHUYẾN"
+        lifecycleScope.launch(Dispatchers.IO) {
+            val trip = AppDatabase.getDatabase(this@AddTripActivity).tripDao().getTripById(editingTripId)
+            if (trip == null) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@AddTripActivity, "Không tìm thấy chuyến để sửa", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                return@launch
+            }
+
+            withContext(Dispatchers.Main) {
+                selectedCalendar.timeInMillis = trip.date
+                updateDateLabel()
+                etDriver.setText(trip.driverName, false)
+                if (!trip.driverName2.isNullOrBlank()) {
+                    etDriver2.setText(trip.driverName2, false)
+                }
+                etRoute.setText(trip.route)
+                etIncomeCurrency.setText(trip.incomeCurrency, false)
+                etDriverFeeCurrency.setText(trip.driverFeeCurrency, false)
+                etInitialExpenseCurrency.setText(trip.initialExpenseCurrency, false)
+                etFuelCurrency.setText(trip.fuelCurrency, false)
+                etRepairCurrency.setText(trip.repairCurrency, false)
+                etOtherCurrency.setText(trip.otherCurrency, false)
+
+                etIncome.setText(CurrencyUtils.formatAmount(trip.income))
+                etDriverFee.setText(CurrencyUtils.formatAmount(trip.revenue))
+                etInitialExpense.setText(CurrencyUtils.formatAmount(trip.initialExpense))
+                etFuel.setText(CurrencyUtils.formatAmount(trip.fuelCost))
+                etRepair.setText(CurrencyUtils.formatAmount(trip.repairCost))
+                etRepairNote.setText(trip.repairNote)
+                etOther.setText(CurrencyUtils.formatAmount(trip.otherCost))
+            }
+        }
+    }
+
+    private fun saveTrip() {
+        val date = selectedCalendar.timeInMillis
+        val driverName = etDriver.text.toString().trim()
+        val driverName2 = etDriver2.text.toString().trim()
+        val route = etRoute.text.toString().trim()
+        
+        val incomeCurrency = etIncomeCurrency.text.toString()
+        val driverFeeCurrency = etDriverFeeCurrency.text.toString()
+        val initialExpenseCurrency = etInitialExpenseCurrency.text.toString()
+        val fuelCurrency = etFuelCurrency.text.toString()
+        val repairCurrency = etRepairCurrency.text.toString()
+        val otherCurrency = etOtherCurrency.text.toString()
+
+        val income = CurrencyUtils.parseAmountInput(etIncome.text.toString())
+        val driverFee = CurrencyUtils.parseAmountInput(etDriverFee.text.toString())
+        val initialExpense = CurrencyUtils.parseAmountInput(etInitialExpense.text.toString())
+        val fuelCost = CurrencyUtils.parseAmountInput(etFuel.text.toString())
+        val repairCost = CurrencyUtils.parseAmountInput(etRepair.text.toString())
+        val repairNote = etRepairNote.text.toString().trim()
+        val otherCost = CurrencyUtils.parseAmountInput(etOther.text.toString())
+
+        if (driverName.isEmpty()) {
+            Toast.makeText(this, "Vui lòng chọn tài xế", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = date
+        val tripMonth = cal.get(Calendar.MONTH) + 1
+        val tripYear = cal.get(Calendar.YEAR)
+
+        val trip = Trip(
+            id = if (editingTripId == -1) 0 else editingTripId,
+            truckName = truckName,
+            date = date,
+            driverName = driverName,
+            driverName2 = if (driverName2.isEmpty()) null else driverName2,
+            route = route,
+            income = income,
+            incomeCurrency = incomeCurrency,
+            revenue = driverFee,
+            driverFeeCurrency = driverFeeCurrency,
+            initialExpense = initialExpense,
+            initialExpenseCurrency = initialExpenseCurrency,
+            fuelCost = fuelCost,
+            fuelCurrency = fuelCurrency,
+            repairCost = repairCost,
+            repairCurrency = repairCurrency,
+            repairNote = repairNote,
+            otherCost = otherCost,
+            otherCurrency = otherCurrency,
+            month = tripMonth,
+            year = tripYear
+        )
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(this@AddTripActivity)
+            if (editingTripId == -1) {
+                db.tripDao().insertTrip(trip)
+            } else {
+                db.tripDao().updateTrip(trip)
+            }
+
+            // Save the last used currency for this truck
+            appSharedPref.edit().putString("TRUCK_CURRENCY_$truckName", incomeCurrency).apply()
+
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@AddTripActivity, "Đã lưu chuyến đi", Toast.LENGTH_SHORT).show()
+                setResult(RESULT_OK)
+                finish()
+            }
+        }
+    }
+
+    private fun setupDatePicker() {
+        etDate.setOnClickListener {
+            DatePickerDialog(
+                this,
+                { _, year, month, dayOfMonth ->
+                    selectedCalendar.set(year, month, dayOfMonth)
+                    updateDateLabel()
+                },
+                selectedCalendar.get(Calendar.YEAR),
+                selectedCalendar.get(Calendar.MONTH),
+                selectedCalendar.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+    }
+
+    private fun updateDateLabel() {
+        val myFormat = "dd/MM/yyyy"
+        val sdf = SimpleDateFormat(myFormat, Locale.getDefault())
+        etDate.setText(sdf.format(selectedCalendar.time))
+    }
+
+    private fun showMissingDriverDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Thiếu thông tin tài xế")
+            .setMessage("Bạn cần thêm ít nhất một tài xế trong phần Cài đặt trước khi tạo chuyến đi.")
+            .setPositiveButton("Đi tới Cài đặt") { _, _ ->
+                // Navigate to settings or driver management if applicable
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+}

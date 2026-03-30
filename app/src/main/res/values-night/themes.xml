@@ -1,0 +1,19 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Manager" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Customize your dark theme here. -->
+        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+    </style>
+
+    <style name="AppTextInputLayout.DriverDialog" parent="AppTextInputLayout">
+        <item name="boxBackgroundColor">#0DFFFFFF</item>
+        <item name="android:textColorHint">#99FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.Manager.DriverDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@drawable/bg_driver_dialog</item>
+        <item name="colorPrimary">@color/primary_gold</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+</resources>

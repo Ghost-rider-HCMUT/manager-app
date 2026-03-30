@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="@color/dark_surface">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="THIẾT LẬP GIÁ THỊ TRƯỜNG"
+        android:textColor="@color/primary_gold"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="24dp" />
+
+    <!-- Giá Dầu -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Giá dầu (đ/lít)"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+    <EditText
+        android:id="@+id/etFuelPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="number"
+        android:textColor="@color/white"
+        android:hint="VD: 23500"
+        android:textColorHint="#444444"
+        android:backgroundTint="@color/primary_gold" />
+
+    <!-- Giá Cước Trâu -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Giá cước Trâu (đ/con)"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+    <EditText
+        android:id="@+id/etBuffaloPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="number"
+        android:textColor="@color/white"
+        android:hint="VD: 500000"
+        android:textColorHint="#444444"
+        android:backgroundTint="@color/primary_gold" />
+
+    <!-- Giá Cước Bò -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Giá cước Bò (đ/con)"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+    <EditText
+        android:id="@+id/etCowPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="number"
+        android:textColor="@color/white"
+        android:hint="VD: 450000"
+        android:textColorHint="#444444"
+        android:backgroundTint="@color/primary_gold" />
+
+</LinearLayout>

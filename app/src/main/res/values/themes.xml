@@ -1,0 +1,70 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.Manager" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary_gold</item>
+        <item name="android:windowBackground">@color/dark_bg</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurface">@color/dark_surface</item>
+        <item name="colorOnPrimary">@color/dark_bg</item>
+        <item name="colorOutline">#4DFFFFFF</item> <!-- Đường viền mặc định sắc nét hơn -->
+    </style>
+
+    <style name="Theme.Manager" parent="Base.Theme.Manager" />
+
+    <!-- Style cho TextInputLayout chuẩn Premium -->
+    <!-- Dialog Style - Tối nhất quán -->
+    <style name="ThemeOverlay.Manager.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@drawable/bg_driver_dialog</item>
+        <item name="colorSurface">@color/dialog_surface</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorPrimary">@color/primary_gold</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Manager.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Manager.Dialog.Message</item>
+    </style>
+
+    <style name="ThemeOverlay.Manager.DriverDialog" parent="ThemeOverlay.Manager.MaterialAlertDialog" />
+
+    <!-- Minimal safe dialog overlay: dark from first frame, no risky window/background overrides. -->
+    <style name="ThemeOverlay.Manager.SafeDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/dialog_surface</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorPrimary">@color/primary_gold</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Manager.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Manager.Dialog.Message</item>
+    </style>
+
+    <!-- Style cho TextInputLayout chuẩn Premium -->
+    <style name="AppTextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxStrokeColor">@color/primary_gold</item>
+        <item name="hintTextColor">@color/primary_gold</item>
+        <item name="android:textColorHint">#A6FFFFFF</item>
+        <item name="startIconTint">@color/primary_gold</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxBackgroundColor">#0F000000</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="AppTextInputLayout.DriverDialog" parent="AppTextInputLayout">
+        <item name="boxBackgroundColor">#08000000</item>
+        <item name="android:textColorHint">#A6FFFFFF</item>
+    </style>
+
+    <style name="Manager.Dialog.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="Manager.Dialog.Message" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+</resources>
