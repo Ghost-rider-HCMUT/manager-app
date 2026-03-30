@@ -441,8 +441,9 @@ class AddTripActivity : AppCompatActivity() {
 
     private fun setupDatePicker() {
         etDate.setOnClickListener {
-            DatePickerDialog(
+            val dpd = DatePickerDialog(
                 this,
+                R.style.CustomDatePickerDialog,
                 { _, year, month, dayOfMonth ->
                     selectedCalendar.set(year, month, dayOfMonth)
                     updateDateLabel()
@@ -450,7 +451,10 @@ class AddTripActivity : AppCompatActivity() {
                 selectedCalendar.get(Calendar.YEAR),
                 selectedCalendar.get(Calendar.MONTH),
                 selectedCalendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            )
+            dpd.show()
+            dpd.getButton(DatePickerDialog.BUTTON_POSITIVE).setTextColor(getColor(R.color.income_green))
+            dpd.getButton(DatePickerDialog.BUTTON_NEGATIVE).setTextColor(getColor(R.color.expense_red))
         }
     }
 

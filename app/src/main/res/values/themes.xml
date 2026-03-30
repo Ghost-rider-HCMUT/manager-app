@@ -5,13 +5,24 @@
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorSurface">@color/dark_surface</item>
         <item name="colorOnPrimary">@color/dark_bg</item>
-        <item name="colorOutline">#4DFFFFFF</item> <!-- Đường viền mặc định sắc nét hơn -->
+        <item name="colorOutline">#4DFFFFFF</item>
     </style>
 
     <style name="Theme.Manager" parent="Base.Theme.Manager" />
 
-    <!-- Style cho TextInputLayout chuẩn Premium -->
-    <!-- Dialog Style - Tối nhất quán -->
+    <!-- Style cho DatePicker/Dialog để hiển thị rõ trong Dark Mode -->
+    <style name="CustomDatePickerDialog" parent="Theme.Material3.Dark.Dialog">
+        <item name="android:windowBackground">@color/dark_surface</item>
+        <item name="colorSurface">@color/dark_surface</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorOnSurfaceVariant">@color/white</item>
+        <item name="colorPrimary">@color/primary_gold</item>
+        <item name="colorOnPrimary">@color/dark_bg</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorAccent">@color/primary_gold</item>
+    </style>
+
     <style name="ThemeOverlay.Manager.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:windowBackground">@drawable/bg_driver_dialog</item>
         <item name="colorSurface">@color/dialog_surface</item>
@@ -26,7 +37,6 @@
 
     <style name="ThemeOverlay.Manager.DriverDialog" parent="ThemeOverlay.Manager.MaterialAlertDialog" />
 
-    <!-- Minimal safe dialog overlay: dark from first frame, no risky window/background overrides. -->
     <style name="ThemeOverlay.Manager.SafeDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/dialog_surface</item>
         <item name="colorOnSurface">@color/white</item>
@@ -35,7 +45,6 @@
         <item name="materialAlertDialogBodyTextStyle">@style/Manager.Dialog.Message</item>
     </style>
 
-    <!-- Style cho TextInputLayout chuẩn Premium -->
     <style name="AppTextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxStrokeColor">@color/primary_gold</item>
         <item name="hintTextColor">@color/primary_gold</item>

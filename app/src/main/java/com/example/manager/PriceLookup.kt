@@ -103,6 +103,7 @@ object PriceLookup {
 
     /**
      * Tổng chi phí VND cho 1 trip (dùng bảng giá cho driverFee)
+     * KHÔNG BAO GỒM initialExpense theo yêu cầu (chỉ dùng để note).
      */
     fun resolveTotalCostVnd(trip: Trip, sharedPref: SharedPreferences): Double {
         return resolveDriverFeeVnd(trip, sharedPref) +
