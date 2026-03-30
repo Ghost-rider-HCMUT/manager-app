@@ -3,16 +3,20 @@ package com.example.manager
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
@@ -24,8 +28,8 @@ import com.example.manager.data.AppDatabase
 import com.example.manager.data.Trip
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -225,69 +229,149 @@ class FuelAgentDetailActivity : AppCompatActivity() {
     }
 
     private fun showAddPaymentDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_add_payment, null)
-        val etDate = dialogView.findViewById<TextInputEditText>(R.id.etPaymentDate)
-        val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etPaymentAmount)
-        val etNote = dialogView.findViewById<TextInputEditText>(R.id.etPaymentNote)
-
-        val paymentCalendar = Calendar.getInstance()
-        etDate.setText(dateFormat.format(paymentCalendar.time))
-
-        etDate.setOnClickListener {
-            DatePickerDialog(
-                this,
-                R.style.CustomDatePickerDialog,
-                { _, year, month, day ->
-                    paymentCalendar.set(year, month, day)
-                    etDate.setText(dateFormat.format(paymentCalendar.time))
-                },
-                paymentCalendar.get(Calendar.YEAR),
-                paymentCalendar.get(Calendar.MONTH),
-                paymentCalendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
-        }
-
-        CurrencyUtils.applyAmountFormatWatcher(etAmount)
-
-        val dialog = MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Manager_DriverDialog)
-            .setTitle("Tạo Khoản Đóng")
-            .setView(dialogView)
-            .setPositiveButton("LƯU") { _, _ ->
-                val amount = CurrencyUtils.parseAmountInput(etAmount.text.toString())
-                val note = etNote.text.toString().trim()
-
-                if (amount <= 0.0) {
-                    Toast.makeText(this, "Số tiền không hợp lệ", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val payment = AgentPayment(
-                    agentName = agentName,
-                    date = paymentCalendar.timeInMillis,
-                    amount = amount,
-                    note = note
+        try {
+            val dialogContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(12.dp(), 8.dp(), 12.dp(), 4.dp())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
                 )
+            }
 
-                lifecycleScope.launch(Dispatchers.IO) {
-                    AppDatabase.getDatabase(this@FuelAgentDetailActivity)
-                        .agentPaymentDao()
-                        .insertPayment(payment)
-
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@FuelAgentDetailActivity, "Đã thêm khoản đóng", Toast.LENGTH_SHORT).show()
-                        loadData()
+            fun createInputLayout(hint: String): TextInputLayout {
+                return TextInputLayout(this).apply {
+                    this.hint = hint
+                    boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                    setBoxBackgroundColor(Color.parseColor("#1E1E1E"))
+                    boxStrokeColor = getColor(R.color.primary_gold)
+                    setHintTextColor(ColorStateList.valueOf(getColor(R.color.text_secondary)))
+                    defaultHintTextColor = ColorStateList.valueOf(getColor(R.color.text_secondary))
+                    setBoxStrokeColorStateList(
+                        ColorStateList(
+                            arrayOf(
+                                intArrayOf(android.R.attr.state_focused),
+                                intArrayOf()
+                            ),
+                            intArrayOf(
+                                getColor(R.color.primary_gold),
+                                getColor(R.color.text_secondary)
+                            )
+                        )
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        bottomMargin = 10.dp()
                     }
                 }
             }
-            .setNegativeButton("HỦY", null)
-            .create()
 
-        dialog.show()
-        DialogColorizer.apply(dialog, this)
+            val dateLayout = createInputLayout("Ngày đóng")
+            val amountLayout = createInputLayout("Số tiền")
+            val noteLayout = createInputLayout("Ghi chú (không bắt buộc)").apply {
+                (layoutParams as LinearLayout.LayoutParams).bottomMargin = 0
+            }
+
+            val etDate = TextInputEditText(dateLayout.context).apply {
+                inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
+                isFocusable = false
+                isCursorVisible = false
+                setTextColor(getColor(R.color.white))
+                setHintTextColor(getColor(R.color.text_secondary))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+
+            val etAmount = TextInputEditText(amountLayout.context).apply {
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                setTextColor(getColor(R.color.white))
+                setHintTextColor(getColor(R.color.text_secondary))
+            }
+
+            val etNote = TextInputEditText(noteLayout.context).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                setTextColor(getColor(R.color.white))
+                setHintTextColor(getColor(R.color.text_secondary))
+            }
+
+            dateLayout.addView(etDate)
+            amountLayout.addView(etAmount)
+            noteLayout.addView(etNote)
+            dialogContainer.addView(dateLayout)
+            dialogContainer.addView(amountLayout)
+            dialogContainer.addView(noteLayout)
+
+            val paymentCalendar = Calendar.getInstance()
+            etDate.setText(dateFormat.format(paymentCalendar.time))
+
+            etDate.setOnClickListener {
+                try {
+                    DatePickerDialog(
+                        this,
+                        R.style.CustomDatePickerDialog,
+                        { _, year, month, day ->
+                            paymentCalendar.set(year, month, day)
+                            etDate.setText(dateFormat.format(paymentCalendar.time))
+                        },
+                        paymentCalendar.get(Calendar.YEAR),
+                        paymentCalendar.get(Calendar.MONTH),
+                        paymentCalendar.get(Calendar.DAY_OF_MONTH)
+                    ).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Không mở được bộ chọn ngày", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            CurrencyUtils.applyAmountFormatWatcher(etAmount)
+
+            val dialog = AlertDialog.Builder(this)
+                .setTitle("Tạo Khoản Đóng")
+                .setView(dialogContainer)
+                .setPositiveButton("LƯU") { _, _ ->
+                    val amount = CurrencyUtils.parseAmountInput(etAmount.text.toString())
+                    val note = etNote.text.toString().trim()
+
+                    if (amount <= 0.0) {
+                        Toast.makeText(this, "Số tiền không hợp lệ", Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+
+                    val payment = AgentPayment(
+                        agentName = agentName,
+                        date = paymentCalendar.timeInMillis,
+                        amount = amount,
+                        note = note
+                    )
+
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        AppDatabase.getDatabase(this@FuelAgentDetailActivity)
+                            .agentPaymentDao()
+                            .insertPayment(payment)
+
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(this@FuelAgentDetailActivity, "Đã thêm khoản đóng", Toast.LENGTH_SHORT).show()
+                            loadData()
+                        }
+                    }
+                }
+                .setNegativeButton("HỦY", null)
+                .create()
+
+            dialog.show()
+            dialog.window?.setBackgroundDrawable(ColorDrawable(getColor(R.color.dark_surface)))
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(getColor(R.color.primary_gold))
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(getColor(R.color.primary_gold))
+        } catch (e: Exception) {
+            val errorText = e.message ?: e.javaClass.simpleName
+            Toast.makeText(this, "Lỗi mở dialog: $errorText", Toast.LENGTH_LONG).show()
+        }
     }
 
+    private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
+
     private fun confirmDeletePayment(payment: AgentPayment) {
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Xóa Khoản Đóng")
             .setMessage("Xóa khoản đóng ${CurrencyUtils.formatAmount(payment.amount)} VND ngày ${dateFormat.format(Date(payment.date))}?")
             .setPositiveButton("XÓA") { _, _ ->
@@ -303,7 +387,6 @@ class FuelAgentDetailActivity : AppCompatActivity() {
             .setNegativeButton("HỦY", null)
             .create()
         dialog.show()
-        DialogColorizer.apply(dialog, this, positiveColor = R.color.expense_red)
     }
 
     private fun exportAgentPdf() {
@@ -400,8 +483,9 @@ class FuelAgentDetailActivity : AppCompatActivity() {
         val cellPaint = Paint().apply {
             color = Color.BLACK; textSize = 14f
         }
+        // Căn lề trái cho toàn bộ cột (khớp yêu cầu UI giống các PDF khác)
         val amountPaint = Paint(cellPaint).apply {
-            textAlign = Paint.Align.RIGHT
+            textAlign = Paint.Align.LEFT
         }
         val linePaint = Paint().apply {
             color = Color.rgb(210, 210, 210); strokeWidth = 1f
@@ -482,8 +566,8 @@ class FuelAgentDetailActivity : AppCompatActivity() {
             y += 54f
 
             // Table header
-            val fuelColumns = listOf("STT", "Ngày đổ", "Tên xe", "Tiền xăng", "Tiền tệ")
-            val fuelColRatios = floatArrayOf(0.07f, 0.20f, 0.28f, 0.25f, 0.20f)
+            val fuelColumns = listOf("STT", "Ngày đổ", "Tên xe", "Tiền xăng")
+            val fuelColRatios = floatArrayOf(0.09f, 0.23f, 0.34f, 0.34f)
             val fuelColWidths = IntArray(fuelColRatios.size)
             var consumed = 0
             for (i in fuelColRatios.indices) {
@@ -540,8 +624,7 @@ class FuelAgentDetailActivity : AppCompatActivity() {
                     (index + 1).toString(),
                     dateFormat.format(Date(trip.date)),
                     trip.truckName,
-                    CurrencyUtils.formatAmount(fuelVnd),
-                    "${CurrencyUtils.formatAmount(trip.fuelCost)} ${trip.fuelCurrency}"
+                    "${CurrencyUtils.formatAmount(fuelVnd)} VND"
                 )
 
                 var cellX = margin.toFloat()
@@ -550,11 +633,7 @@ class FuelAgentDetailActivity : AppCompatActivity() {
                         i == 2 && value.length > 26 -> value.take(23) + "..."
                         else -> value
                     }
-                    if (i == 3) {
-                        canvas.drawText(clipped, cellX + fuelColWidths[i] - 10f, y, amountPaint)
-                    } else {
-                        canvas.drawText(clipped, cellX + 8f, y, cellPaint)
-                    }
+                    canvas.drawText(clipped, cellX + 8f, y, amountPaint)
                     cellX += fuelColWidths[i]
                 }
 
@@ -642,11 +721,7 @@ class FuelAgentDetailActivity : AppCompatActivity() {
                         i == 3 && value.length > 40 -> value.take(37) + "..."
                         else -> value
                     }
-                    if (i == 2) {
-                        canvas.drawText(clipped, cellX + payColWidths[i] - 10f, y, amountPaint)
-                    } else {
-                        canvas.drawText(clipped, cellX + 8f, y, cellPaint)
-                    }
+                    canvas.drawText(clipped, cellX + 8f, y, amountPaint)
                     cellX += payColWidths[i]
                 }
 

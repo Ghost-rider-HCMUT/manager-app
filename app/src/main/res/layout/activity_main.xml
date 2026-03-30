@@ -299,7 +299,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_manage"
+                        android:src="@android:drawable/ic_menu_preferences"
                         app:tint="@color/rainbow_blue" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
