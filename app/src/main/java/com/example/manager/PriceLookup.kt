@@ -65,17 +65,33 @@ object PriceLookup {
     }
 
     /**
-     * Trả driver fee thực tế cho trip:
-     * - Nếu route match bảng giá → driverFee bảng giá (x2 nếu có tài xế 2)
-     * - Nếu không match → revenue lưu trong Trip
+     * Trả driver fee thực tế cho trip (TỔNG CHO CẢ CHUYẾN):
+     * - Mỗi chuyến luôn phải trả 2 lần giá set (2 phần).
+     * - Nếu route match bảng giá → pricing.driverFee * 2
+     * - Nếu không match → revenue lưu trong Trip (đã được nhân đôi lúc lưu)
      */
     fun resolveDriverFee(trip: Trip, sharedPref: SharedPreferences): Double {
         val pricing = findRoute(trip.route, sharedPref)
         return if (pricing != null && pricing.driverFee > 0.0) {
-            val hasDriver2 = !trip.driverName2.isNullOrBlank()
-            if (hasDriver2) pricing.driverFee * 2 else pricing.driverFee
+            // Mỗi chuyến luôn trả 2 phần tiền tài xế (bất kể 1 hay 2 tài)
+            pricing.driverFee * 2
         } else {
             trip.revenue
+        }
+    }
+
+    /**
+     * Trả số tiền THỰC NHẬN của MỖI tài xế:
+     * - Nếu có 2 tài: Mỗi người nhận 1 phần (pricing.driverFee).
+     * - Nếu có 1 tài: Người đó nhận 2 phần (pricing.driverFee * 2).
+     */
+    fun resolvePerDriverFee(trip: Trip, sharedPref: SharedPreferences): Double {
+        val totalFee = resolveDriverFee(trip, sharedPref)
+        val hasDriver2 = !trip.driverName2.isNullOrBlank()
+        return if (hasDriver2) {
+            totalFee / 2.0
+        } else {
+            totalFee
         }
     }
 
@@ -91,11 +107,22 @@ object PriceLookup {
     }
 
     /**
-     * Tiện ích: Convert driverFee đã resolve về VND
+     * Tiện ích: Convert driverFee đã resolve (TỔNG) về VND
      */
     fun resolveDriverFeeVnd(trip: Trip, sharedPref: SharedPreferences): Double {
         return CurrencyUtils.convertToVnd(
             resolveDriverFee(trip, sharedPref),
+            trip.driverFeeCurrency,
+            sharedPref
+        )
+    }
+
+    /**
+     * Tiện ích: Convert số tiền MỖI tài xế nhận về VND
+     */
+    fun resolvePerDriverFeeVnd(trip: Trip, sharedPref: SharedPreferences): Double {
+        return CurrencyUtils.convertToVnd(
+            resolvePerDriverFee(trip, sharedPref),
             trip.driverFeeCurrency,
             sharedPref
         )

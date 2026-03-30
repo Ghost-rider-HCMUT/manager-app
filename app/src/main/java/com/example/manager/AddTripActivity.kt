@@ -258,8 +258,8 @@ class AddTripActivity : AppCompatActivity() {
 
         val pricing = PriceLookup.loadAllRoutes(appSharedPref).firstOrNull { it.name == currentRoute } ?: return
 
-        val hasDriver2 = etDriver2.text.toString().trim().isNotEmpty()
-        val finalFee = if (hasDriver2) pricing.driverFee * 2 else pricing.driverFee
+        // MỖI CHUYẾN LUÔN TRẢ 2 PHẦN TIỀN TÀI XẾ (BẤT KỂ 1 HAY 2 TÀI)
+        val finalFee = pricing.driverFee * 2
 
         if (finalFee > 0.0) {
             etDriverFee.setText(CurrencyUtils.formatAmount(finalFee))

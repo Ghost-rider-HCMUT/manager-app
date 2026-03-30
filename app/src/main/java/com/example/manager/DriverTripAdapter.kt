@@ -42,12 +42,13 @@ class DriverTripAdapter(
         private val tvAmount: TextView = itemView.findViewById(R.id.tvDriverTripAmount)
 
         fun bind(trip: Trip, position: Int) {
-            val driverIncomeVnd = PriceLookup.resolveDriverFeeVnd(trip, sharedPref)
+            // Hiển thị số tiền THỰC NHẬN của tài xế này (1 phần nếu đi 2 người, 2 phần nếu đi 1 mình)
+            val perDriverIncomeVnd = PriceLookup.resolvePerDriverFeeVnd(trip, sharedPref)
 
             tvDate.text = dateFormatter.format(Date(trip.date))
             val route = trip.route.takeIf { it.isNotBlank() } ?: "Không rõ lộ trình"
             tvTruckRoute.text = "Chuyến ${position + 1}: $route\nXe: ${trip.truckName}"
-            tvAmount.text = "Giá chuyến: ${CurrencyUtils.formatAmount(driverIncomeVnd)} VND"
+            tvAmount.text = "Tiền nhận: ${CurrencyUtils.formatAmount(perDriverIncomeVnd)} VND"
         }
     }
 
