@@ -2,13 +2,17 @@ package com.example.manager
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
@@ -298,19 +302,72 @@ class RevenueReportActivity : AppCompatActivity() {
             return
         }
 
-        val options = arrayOf("Xuất theo ngày (1 file tổng hợp)", "Xuất theo xe (mỗi xe 1 file)")
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Chọn chế độ xuất báo cáo")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> doExportByDay()
-                    1 -> doExportByTruck()
-                }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16.dp(), 12.dp(), 16.dp(), 6.dp())
+        }
+
+        val btnByDay = MaterialButton(this).apply {
+            text = "Xuất theo ngày (1 file tổng hợp)"
+            textSize = 16f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            isAllCaps = false
+            setTextColor(getColor(R.color.rainbow_blue))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.dark_bg))
+            strokeWidth = 1.dp()
+            setStrokeColorResource(R.color.rainbow_blue)
+            insetTop = 0
+            insetBottom = 0
+            setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = 10.dp()
             }
+        }
+
+        val btnByTruck = MaterialButton(this).apply {
+            text = "Xuất theo xe (mỗi xe 1 file)"
+            textSize = 16f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            isAllCaps = false
+            setTextColor(getColor(R.color.rainbow_blue))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.dark_bg))
+            strokeWidth = 1.dp()
+            setStrokeColorResource(R.color.rainbow_blue)
+            insetTop = 0
+            insetBottom = 0
+            setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        container.addView(btnByDay)
+        container.addView(btnByTruck)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Chọn chế độ xuất báo cáo")
+            .setView(container)
             .setNegativeButton("HỦY", null)
             .create()
+
+        btnByDay.setOnClickListener {
+            dialog.dismiss()
+            doExportByDay()
+        }
+        btnByTruck.setOnClickListener {
+            dialog.dismiss()
+            doExportByTruck()
+        }
+
         dialog.show()
-        DialogColorizer.apply(dialog, this)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(getColor(R.color.dark_bg)))
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(getColor(R.color.rainbow_blue))
+        dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+            ?.setTextColor(getColor(R.color.rainbow_blue))
     }
 
     /** Xuất theo ngày – 1 file tổng hợp (giống cũ) */
@@ -686,4 +743,6 @@ class RevenueReportActivity : AppCompatActivity() {
         file.outputStream().use { output -> document.writeTo(output) }
         document.close()
     }
+
+    private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
 }
