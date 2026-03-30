@@ -7,12 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Trip::class, AdditionalExpense::class, FuelAgent::class, FuelHistory::class], version = 10, exportSchema = false)
+@Database(entities = [Trip::class, AdditionalExpense::class, FuelAgent::class, FuelHistory::class, AgentPayment::class], version = 11, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun tripDao(): TripDao
     abstract fun additionalExpenseDao(): AdditionalExpenseDao
     abstract fun fuelAgentDao(): FuelAgentDao
     abstract fun fuelHistoryDao(): FuelHistoryDao
+    abstract fun agentPaymentDao(): AgentPaymentDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -99,6 +100,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `agent_payments` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `agentName` TEXT NOT NULL,
+                        `date` INTEGER NOT NULL,
+                        `amount` REAL NOT NULL,
+                        `note` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -121,7 +138,8 @@ abstract class AppDatabase : RoomDatabase() {
                             MIGRATION_6_7,
                             MIGRATION_7_8,
                             MIGRATION_8_9,
-                            MIGRATION_9_10
+                            MIGRATION_9_10,
+                            MIGRATION_10_11
                         )
                             .build()
                         INSTANCE = instance!!

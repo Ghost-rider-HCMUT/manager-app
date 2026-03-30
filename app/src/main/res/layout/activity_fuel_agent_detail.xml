@@ -15,7 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="?attr/homeAsUpIndicator"
-            app:title="Đại lý" 
+            app:title="Chi tiết đại lý"
             app:titleTextColor="@color/accent_blue" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -30,6 +30,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Tên đại lý -->
             <TextView
                 android:id="@+id/tvAgentName"
                 android:layout_width="match_parent"
@@ -40,13 +41,13 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp" />
 
+            <!-- Tóm tắt: Tổng tiền, Đã trả, Dư nợ -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/summaryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 app:cardBackgroundColor="@color/dark_surface"
-                app:cardCornerRadius="8dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="2dp"
                 app:strokeColor="@color/primary_gold"
                 app:strokeWidth="1dp">
@@ -55,58 +56,224 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="16dp">
 
                     <TextView
-                        android:id="@+id/tvSummaryMonth"
+                        android:id="@+id/tvTotalAmount"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Tháng: -"
-                        android:textColor="@color/white"
+                        android:text="Tổng tiền: 0 VND"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="17sp"
                         android:textStyle="bold"
-                        android:textSize="16sp" />
+                        android:layout_marginBottom="8dp" />
 
-                <TextView
-                    android:id="@+id/tvSummaryTrips"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Số chuyến: 0"
-                    android:textColor="@color/primary_gold"
-                    android:textSize="14sp"
-                    android:layout_marginTop="4dp" />
+                    <TextView
+                        android:id="@+id/tvTotalPaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Đã trả: 0 VND"
+                        android:textColor="@color/accent_blue"
+                        android:textSize="15sp"
+                        android:layout_marginBottom="8dp" />
 
-                <TextView
-                    android:id="@+id/tvSummaryFuelCost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Tổng tiền xăng: 0"
-                    android:textColor="@color/accent_blue"
-                    android:textSize="14sp"
-                    android:layout_marginTop="4dp" />
+                    <TextView
+                        android:id="@+id/tvRemaining"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Dư nợ: 0 VND"
+                        android:textColor="@color/expense_red"
+                        android:textSize="15sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-                android:layout_height="wrap_content"
-                android:text="Lịch sử đổ xăng"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@color/accent_blue"
-                android:layout_marginBottom="8dp" />
 
+            <!-- 3 tabs -->
             <LinearLayout
-                android:id="@+id/fuelHistoryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
 
-            <TextView
-                android:id="@+id/tvNoHistory"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabExportPdf"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="📄 PDF"
+                    app:strokeColor="@color/primary_gold"
+                    android:textColor="@color/primary_gold"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabHistory"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="4dp"
+                    android:text="⛽ Lịch sử"
+                    app:strokeColor="@color/primary_gold"
+                    android:textColor="@color/primary_gold"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTabPayments"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="💰 Đã đóng"
+                    app:strokeColor="@color/primary_gold"
+                    android:textColor="@color/primary_gold"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Tab: Xuất PDF -->
+            <LinearLayout
+                android:id="@+id/tabExportPdf"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Chưa có lịch sử đổ xăng"
-                android:textColor="@color/text_secondary"
-                android:textAlignment="center"
-                android:visibility="gone"
-                android:layout_marginTop="16dp" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="@color/dark_surface"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/accent_blue"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Xuất báo cáo PDF cho đại lý này bao gồm:"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="• Tổng quan: tổng tiền, đã trả, dư nợ\n• Lịch sử đổ xăng đầy đủ\n• Danh sách khoản đã đóng"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:lineSpacingExtra="4dp"
+                            android:layout_marginBottom="12dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnExportReport"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="XUẤT VÀ CHIA SẺ PDF"
+                            android:textColor="@color/dark_bg"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/primary_gold"
+                            app:cornerRadius="12dp"
+                            app:icon="@android:drawable/ic_menu_share"
+                            app:iconTint="@color/dark_bg"
+                            app:iconGravity="textStart" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- Tab: Lịch sử đổ -->
+            <LinearLayout
+                android:id="@+id/tabHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Lịch sử đổ xăng"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="12dp" />
+
+                <LinearLayout
+                    android:id="@+id/fuelHistoryContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvNoHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Chưa có lịch sử đổ xăng"
+                    android:textColor="@color/text_secondary"
+                    android:textAlignment="center"
+                    android:visibility="gone"
+                    android:layout_marginTop="16dp" />
+            </LinearLayout>
+
+            <!-- Tab: Đã đóng -->
+            <LinearLayout
+                android:id="@+id/tabPayments"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Khoản đã đóng"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddPayment"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:text="+ Tạo mới"
+                        android:textSize="12sp"
+                        android:textColor="@color/dark_bg"
+                        app:backgroundTint="@color/income_green"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvPayments"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+
+                <TextView
+                    android:id="@+id/tvNoPayments"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Chưa có khoản đóng tiền"
+                    android:textColor="@color/text_secondary"
+                    android:textAlignment="center"
+                    android:visibility="gone"
+                    android:layout_marginTop="16dp" />
+            </LinearLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

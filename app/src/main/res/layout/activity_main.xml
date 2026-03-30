@@ -39,7 +39,7 @@
                 android:layout_gravity="end"
                 android:layout_marginEnd="58dp"
                 android:padding="2dp"
-                android:src="@android:drawable/ic_menu_save"
+                android:src="@android:drawable/ic_menu_gallery"
                 app:tint="@color/primary_gold"
                 android:clickable="true"
                 android:focusable="true"
@@ -162,7 +162,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_agenda"
+                        android:src="@android:drawable/ic_menu_sort_by_size"
                         app:tint="@color/rainbow_red" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -197,7 +197,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_info_details"
+                        android:src="@android:drawable/ic_menu_recent_history"
                         app:tint="@color/rainbow_orange" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -231,7 +231,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_dialog_info"
+                        android:src="@android:drawable/ic_menu_compass"
                         app:tint="@color/rainbow_yellow" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -265,7 +265,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_upload"
+                        android:src="@android:drawable/ic_menu_agenda"
                         app:tint="@color/rainbow_green" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -299,7 +299,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_edit"
+                        android:src="@android:drawable/ic_menu_manage"
                         app:tint="@color/rainbow_blue" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -333,7 +333,7 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_myplaces"
+                        android:src="@android:drawable/ic_menu_my_calendar"
                         app:tint="@color/rainbow_indigo" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -1,5 +1,13 @@
 package com.example.manager
 
+import android.app.DatePickerDialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -7,9 +15,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.manager.data.AgentPayment
 import com.example.manager.data.AppDatabase
-import com.example.manager.data.FuelHistory
 import com.example.manager.data.Trip
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -18,20 +29,40 @@ import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
 class FuelAgentDetailActivity : AppCompatActivity() {
 
     private lateinit var tvAgentName: TextView
-    private lateinit var tvSummaryMonth: TextView
-    private lateinit var tvSummaryTrips: TextView
-    private lateinit var tvSummaryFuelCost: TextView
+    private lateinit var tvTotalAmount: TextView
+    private lateinit var tvTotalPaid: TextView
+    private lateinit var tvRemaining: TextView
+
+    // Tab buttons
+    private lateinit var btnTabExportPdf: MaterialButton
+    private lateinit var btnTabHistory: MaterialButton
+    private lateinit var btnTabPayments: MaterialButton
+
+    // Tab containers
+    private lateinit var tabExportPdf: LinearLayout
+    private lateinit var tabHistory: LinearLayout
+    private lateinit var tabPayments: LinearLayout
+
+    // History
     private lateinit var fuelHistoryContainer: LinearLayout
     private lateinit var tvNoHistory: TextView
 
+    // Payments
+    private lateinit var rvPayments: RecyclerView
+    private lateinit var tvNoPayments: TextView
+    private lateinit var btnAddPayment: MaterialButton
+
     private var agentName: String = ""
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    private lateinit var paymentAdapter: AgentPaymentAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,49 +76,129 @@ class FuelAgentDetailActivity : AppCompatActivity() {
         agentName = intent.getStringExtra("AGENT_NAME") ?: ""
 
         tvAgentName = findViewById(R.id.tvAgentName)
-        tvSummaryMonth = findViewById(R.id.tvSummaryMonth)
-        tvSummaryTrips = findViewById(R.id.tvSummaryTrips)
-        tvSummaryFuelCost = findViewById(R.id.tvSummaryFuelCost)
+        tvTotalAmount = findViewById(R.id.tvTotalAmount)
+        tvTotalPaid = findViewById(R.id.tvTotalPaid)
+        tvRemaining = findViewById(R.id.tvRemaining)
+
+        btnTabExportPdf = findViewById(R.id.btnTabExportPdf)
+        btnTabHistory = findViewById(R.id.btnTabHistory)
+        btnTabPayments = findViewById(R.id.btnTabPayments)
+
+        tabExportPdf = findViewById(R.id.tabExportPdf)
+        tabHistory = findViewById(R.id.tabHistory)
+        tabPayments = findViewById(R.id.tabPayments)
+
         fuelHistoryContainer = findViewById(R.id.fuelHistoryContainer)
         tvNoHistory = findViewById(R.id.tvNoHistory)
 
+        rvPayments = findViewById(R.id.rvPayments)
+        tvNoPayments = findViewById(R.id.tvNoPayments)
+        btnAddPayment = findViewById(R.id.btnAddPayment)
+
         tvAgentName.text = "Đại lý: $agentName"
 
-        loadAgentTrips()
+        // Setup tabs
+        btnTabExportPdf.setOnClickListener { switchTab(0) }
+        btnTabHistory.setOnClickListener { switchTab(1) }
+        btnTabPayments.setOnClickListener { switchTab(2) }
+
+        // Export PDF button
+        findViewById<MaterialButton>(R.id.btnExportReport).setOnClickListener {
+            exportAgentPdf()
+        }
+
+        // Add payment button
+        btnAddPayment.setOnClickListener {
+            showAddPaymentDialog()
+        }
+
+        // Setup RecyclerView for payments
+        paymentAdapter = AgentPaymentAdapter(emptyList()) { payment ->
+            confirmDeletePayment(payment)
+        }
+        rvPayments.layoutManager = LinearLayoutManager(this)
+        rvPayments.adapter = paymentAdapter
+
+        switchTab(1) // default to history tab
+        loadData()
     }
 
-    private fun loadAgentTrips() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val trips = AppDatabase.getDatabase(this@FuelAgentDetailActivity)
-                .tripDao()
-                .getTripsByFuelAgent(agentName)
+    private fun switchTab(tabIndex: Int) {
+        // Reset all tabs appearance
+        val inactiveStroke = getColor(R.color.primary_gold)
+        val activeColor = getColor(R.color.dark_bg)
+        val activeTextColor = getColor(R.color.dark_bg)
+        val inactiveTextColor = getColor(R.color.primary_gold)
 
-            withContext(Dispatchers.Main) {
-                renderSummary(trips)
-                renderTripHistory(trips)
+        btnTabExportPdf.setTextColor(inactiveTextColor)
+        btnTabExportPdf.setBackgroundColor(Color.TRANSPARENT)
+        btnTabExportPdf.strokeColor = android.content.res.ColorStateList.valueOf(inactiveStroke)
+
+        btnTabHistory.setTextColor(inactiveTextColor)
+        btnTabHistory.setBackgroundColor(Color.TRANSPARENT)
+        btnTabHistory.strokeColor = android.content.res.ColorStateList.valueOf(inactiveStroke)
+
+        btnTabPayments.setTextColor(inactiveTextColor)
+        btnTabPayments.setBackgroundColor(Color.TRANSPARENT)
+        btnTabPayments.strokeColor = android.content.res.ColorStateList.valueOf(inactiveStroke)
+
+        tabExportPdf.visibility = View.GONE
+        tabHistory.visibility = View.GONE
+        tabPayments.visibility = View.GONE
+
+        when (tabIndex) {
+            0 -> {
+                tabExportPdf.visibility = View.VISIBLE
+                btnTabExportPdf.setTextColor(activeTextColor)
+                btnTabExportPdf.setBackgroundColor(getColor(R.color.primary_gold))
+            }
+            1 -> {
+                tabHistory.visibility = View.VISIBLE
+                btnTabHistory.setTextColor(activeTextColor)
+                btnTabHistory.setBackgroundColor(getColor(R.color.primary_gold))
+            }
+            2 -> {
+                tabPayments.visibility = View.VISIBLE
+                btnTabPayments.setTextColor(activeTextColor)
+                btnTabPayments.setBackgroundColor(getColor(R.color.primary_gold))
             }
         }
     }
 
-    private fun renderSummary(trips: List<Trip>) {
-        if (trips.isEmpty()) {
-            tvSummaryMonth.text = "Tháng: -"
-            tvSummaryTrips.text = "Số chuyến: 0"
-            tvSummaryFuelCost.text = "Tổng tiền xăng: 0"
-            return
+    private fun loadData() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(this@FuelAgentDetailActivity)
+            val trips = db.tripDao().getTripsByFuelAgent(agentName)
+            val payments = db.agentPaymentDao().getPaymentsByAgent(agentName)
+            val totalPaid = db.agentPaymentDao().getTotalPaidByAgent(agentName) ?: 0.0
+
+            val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
+            val totalFuelVnd = trips.sumOf {
+                CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref)
+            }
+            val remaining = totalFuelVnd - totalPaid
+
+            withContext(Dispatchers.Main) {
+                // Update summary
+                tvTotalAmount.text = "Tổng tiền: ${CurrencyUtils.formatAmount(totalFuelVnd)} VND"
+                tvTotalPaid.text = "Đã trả: ${CurrencyUtils.formatAmount(totalPaid)} VND"
+                tvRemaining.text = "Dư nợ: ${CurrencyUtils.formatAmount(remaining)} VND"
+
+                if (remaining <= 0) {
+                    tvRemaining.setTextColor(getColor(R.color.income_green))
+                } else {
+                    tvRemaining.setTextColor(getColor(R.color.expense_red))
+                }
+
+                // Render trip history
+                renderTripHistory(trips)
+
+                // Update payments
+                paymentAdapter.updateData(payments)
+                tvNoPayments.visibility = if (payments.isEmpty()) View.VISIBLE else View.GONE
+            }
         }
-
-        val monthSet = trips.map { Date(it.date) }.map { date ->
-            val c = Calendar.getInstance().apply { time = date }
-            String.format(Locale.getDefault(), "%02d/%04d", c.get(Calendar.MONTH) + 1, c.get(Calendar.YEAR))
-        }.distinct()
-
-        tvSummaryMonth.text = if (monthSet.size == 1) "Tháng: ${monthSet.first()}" else "Tháng: Nhiều tháng"
-        tvSummaryTrips.text = "Số chuyến: ${trips.size}"
-        val totalFuel = trips.sumOf { it.fuelCost }
-        tvSummaryFuelCost.text = "Tổng tiền xăng: ${CurrencyUtils.formatAmount(totalFuel)}"
     }
-
 
     private fun renderTripHistory(trips: List<Trip>) {
         fuelHistoryContainer.removeAllViews()
@@ -109,53 +220,448 @@ class FuelAgentDetailActivity : AppCompatActivity() {
             tvTruck.text = trip.truckName
             tvAmount.text = "${CurrencyUtils.formatAmount(trip.fuelCost)} ${trip.fuelCurrency}"
 
-            // Không có hành động khi nhấn vào mục
             fuelHistoryContainer.addView(item)
         }
     }
 
-    private fun showAddFuelEntryDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_add_fuel_history, null)
-        val etTruck = dialogView.findViewById<TextInputEditText>(R.id.etTruckName)
-        val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etAmount)
+    private fun showAddPaymentDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_payment, null)
+        val etDate = dialogView.findViewById<TextInputEditText>(R.id.etPaymentDate)
+        val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etPaymentAmount)
+        val etNote = dialogView.findViewById<TextInputEditText>(R.id.etPaymentNote)
 
-        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Manager_DriverDialog)
-            .setTitle("Thêm lịch sử đổ xăng")
+        val paymentCalendar = Calendar.getInstance()
+        etDate.setText(dateFormat.format(paymentCalendar.time))
+
+        etDate.setOnClickListener {
+            DatePickerDialog(
+                this,
+                R.style.CustomDatePickerDialog,
+                { _, year, month, day ->
+                    paymentCalendar.set(year, month, day)
+                    etDate.setText(dateFormat.format(paymentCalendar.time))
+                },
+                paymentCalendar.get(Calendar.YEAR),
+                paymentCalendar.get(Calendar.MONTH),
+                paymentCalendar.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        CurrencyUtils.applyAmountFormatWatcher(etAmount)
+
+        val dialog = MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Manager_DriverDialog)
+            .setTitle("Tạo Khoản Đóng")
             .setView(dialogView)
             .setPositiveButton("LƯU") { _, _ ->
-                val truck = etTruck.text.toString().trim()
-                val amountText = etAmount.text.toString().trim()
+                val amount = CurrencyUtils.parseAmountInput(etAmount.text.toString())
+                val note = etNote.text.toString().trim()
 
-                if (truck.isEmpty() || amountText.isEmpty()) {
-                    Toast.makeText(this, "Nhập đủ xe và số tiền", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val amount = amountText.replace("[, ]", "").toDoubleOrNull()
-                if (amount == null || amount <= 0.0) {
+                if (amount <= 0.0) {
                     Toast.makeText(this, "Số tiền không hợp lệ", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
+                val payment = AgentPayment(
+                    agentName = agentName,
+                    date = paymentCalendar.timeInMillis,
+                    amount = amount,
+                    note = note
+                )
+
                 lifecycleScope.launch(Dispatchers.IO) {
                     AppDatabase.getDatabase(this@FuelAgentDetailActivity)
-                        .fuelHistoryDao()
-                        .insertHistory(
-                            FuelHistory(
-                                agentName = agentName,
-                                truckName = truck,
-                                date = Date().time,
-                                amount = amount
-                            )
-                        )
+                        .agentPaymentDao()
+                        .insertPayment(payment)
 
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@FuelAgentDetailActivity, "Đã thêm lịch sử đổ xăng", Toast.LENGTH_SHORT).show()
-                        loadAgentTrips()
+                        Toast.makeText(this@FuelAgentDetailActivity, "Đã thêm khoản đóng", Toast.LENGTH_SHORT).show()
+                        loadData()
                     }
                 }
             }
             .setNegativeButton("HỦY", null)
-            .show()
+            .create()
+
+        dialog.show()
+        DialogColorizer.apply(dialog, this)
+    }
+
+    private fun confirmDeletePayment(payment: AgentPayment) {
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Xóa Khoản Đóng")
+            .setMessage("Xóa khoản đóng ${CurrencyUtils.formatAmount(payment.amount)} VND ngày ${dateFormat.format(Date(payment.date))}?")
+            .setPositiveButton("XÓA") { _, _ ->
+                lifecycleScope.launch(Dispatchers.IO) {
+                    AppDatabase.getDatabase(this@FuelAgentDetailActivity)
+                        .agentPaymentDao()
+                        .deletePayment(payment)
+                    withContext(Dispatchers.Main) {
+                        loadData()
+                    }
+                }
+            }
+            .setNegativeButton("HỦY", null)
+            .create()
+        dialog.show()
+        DialogColorizer.apply(dialog, this, positiveColor = R.color.expense_red)
+    }
+
+    private fun exportAgentPdf() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(this@FuelAgentDetailActivity)
+            val trips = db.tripDao().getTripsByFuelAgent(agentName)
+            val payments = db.agentPaymentDao().getPaymentsByAgent(agentName)
+            val totalPaid = db.agentPaymentDao().getTotalPaidByAgent(agentName) ?: 0.0
+
+            if (trips.isEmpty() && payments.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@FuelAgentDetailActivity, "Không có dữ liệu để xuất", Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
+
+            val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
+            val totalFuelVnd = trips.sumOf {
+                CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref)
+            }
+            val remaining = totalFuelVnd - totalPaid
+
+            val cal = Calendar.getInstance()
+            val month = cal.get(Calendar.MONTH) + 1
+            val year = cal.get(Calendar.YEAR)
+
+            val monthFolder = File(getExternalFilesDir(null), "thang_$month")
+            if (!monthFolder.exists() && !monthFolder.mkdirs()) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@FuelAgentDetailActivity, "Không thể tạo thư mục", Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
+
+            val safeAgentName = agentName.replace(Regex("[^a-zA-Z0-9_\\-\\p{L}]"), "_")
+            val fileName = "Bao_cao_${safeAgentName}_${month}_${year}.pdf"
+            val file = File(monthFolder, fileName)
+
+            try {
+                buildAgentPdf(file, trips, payments, totalFuelVnd, totalPaid, remaining, sharedPref)
+
+                withContext(Dispatchers.Main) {
+                    val uri: Uri = FileProvider.getUriForFile(
+                        this@FuelAgentDetailActivity,
+                        "${packageName}.fileprovider",
+                        file
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "Báo cáo đại lý: $agentName")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "Chia sẻ báo cáo đại lý"))
+                    Toast.makeText(this@FuelAgentDetailActivity, "Đã xuất PDF: $fileName", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@FuelAgentDetailActivity, "Lỗi xuất PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun buildAgentPdf(
+        file: File,
+        trips: List<Trip>,
+        payments: List<AgentPayment>,
+        totalFuelVnd: Double,
+        totalPaid: Double,
+        remaining: Double,
+        sharedPref: android.content.SharedPreferences
+    ) {
+        val document = PdfDocument()
+        val pageWidth = 1240
+        val pageHeight = 1754
+        val margin = 56
+        val rowHeight = 48
+        val tableBottom = pageHeight - 90
+        val tableWidth = pageWidth - (margin * 2)
+
+        val titlePaint = Paint().apply {
+            color = Color.BLACK; textSize = 34f; isFakeBoldText = true
+        }
+        val infoPaint = Paint().apply {
+            color = Color.rgb(90, 90, 90); textSize = 18f
+        }
+        val sectionTitlePaint = Paint().apply {
+            color = Color.rgb(20, 80, 160); textSize = 22f; isFakeBoldText = true
+        }
+        val headerPaint = Paint().apply {
+            color = Color.rgb(30, 30, 30); textSize = 16f; isFakeBoldText = true
+        }
+        val cellPaint = Paint().apply {
+            color = Color.BLACK; textSize = 14f
+        }
+        val amountPaint = Paint(cellPaint).apply {
+            textAlign = Paint.Align.RIGHT
+        }
+        val linePaint = Paint().apply {
+            color = Color.rgb(210, 210, 210); strokeWidth = 1f
+        }
+        val sectionBgPaint = Paint().apply {
+            color = Color.rgb(247, 247, 247)
+        }
+        val headerBgPaint = Paint().apply {
+            color = Color.rgb(255, 245, 204)
+        }
+        val zebraPaint = Paint().apply {
+            color = Color.rgb(251, 251, 251)
+        }
+        val summaryLabelPaint = Paint().apply {
+            color = Color.rgb(60, 60, 60); textSize = 18f; isFakeBoldText = true
+        }
+        val summaryGreenPaint = Paint().apply {
+            color = Color.rgb(40, 100, 40); textSize = 18f; isFakeBoldText = true
+        }
+        val summaryBluePaint = Paint().apply {
+            color = Color.rgb(20, 80, 160); textSize = 18f; isFakeBoldText = true
+        }
+        val summaryRedPaint = Paint().apply {
+            color = Color.rgb(180, 0, 0); textSize = 18f; isFakeBoldText = true
+        }
+        val footerPaint = Paint().apply {
+            color = Color.rgb(110, 110, 110); textSize = 12f
+        }
+
+        val generatedAt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+
+        var pageNumber = 1
+
+        fun startNewPage(): Pair<PdfDocument.Page, Canvas> {
+            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+            val page = document.startPage(pageInfo)
+            val canvas = page.canvas
+            canvas.drawColor(Color.WHITE)
+
+            // Header banner
+            canvas.drawRoundRect(
+                margin.toFloat(), 36f,
+                (pageWidth - margin).toFloat(), 130f,
+                18f, 18f, sectionBgPaint
+            )
+            canvas.drawText("BÁO CÁO ĐẠI LÝ: $agentName", (margin + 20).toFloat(), 78f, titlePaint)
+            canvas.drawText("Ngày xuất: $generatedAt  |  Trang $pageNumber", (margin + 20).toFloat(), 110f, infoPaint)
+
+            return page to canvas
+        }
+
+        var (page, canvas) = startNewPage()
+        var y = 160f
+
+        // ============ TỔNG QUAN ============
+        canvas.drawRoundRect(
+            margin.toFloat(), y,
+            (pageWidth - margin).toFloat(), y + 100f,
+            12f, 12f, Paint().apply { color = Color.rgb(240, 248, 255) }
+        )
+        y += 30f
+        canvas.drawText("Tổng tiền xăng: ${CurrencyUtils.formatAmount(totalFuelVnd)} VND", (margin + 16).toFloat(), y, summaryLabelPaint)
+        y += 28f
+        canvas.drawText("Đã trả: ${CurrencyUtils.formatAmount(totalPaid)} VND", (margin + 16).toFloat(), y, summaryBluePaint)
+        y += 28f
+        val remainPaint = if (remaining <= 0) summaryGreenPaint else summaryRedPaint
+        canvas.drawText("Dư nợ: ${CurrencyUtils.formatAmount(remaining)} VND", (margin + 16).toFloat(), y, remainPaint)
+        y += 40f
+
+        // ============ LỊCH SỬ ĐỔ XĂNG ============
+        if (trips.isNotEmpty()) {
+            canvas.drawRoundRect(
+                margin.toFloat(), y,
+                (pageWidth - margin).toFloat(), y + 42f,
+                10f, 10f, Paint().apply { color = Color.rgb(230, 242, 255) }
+            )
+            canvas.drawText("LỊCH SỬ ĐỔ XĂNG (${trips.size} lượt)", (margin + 12).toFloat(), y + 28f, sectionTitlePaint)
+            y += 54f
+
+            // Table header
+            val fuelColumns = listOf("STT", "Ngày đổ", "Tên xe", "Tiền xăng", "Tiền tệ")
+            val fuelColRatios = floatArrayOf(0.07f, 0.20f, 0.28f, 0.25f, 0.20f)
+            val fuelColWidths = IntArray(fuelColRatios.size)
+            var consumed = 0
+            for (i in fuelColRatios.indices) {
+                if (i == fuelColRatios.lastIndex) {
+                    fuelColWidths[i] = tableWidth - consumed
+                } else {
+                    fuelColWidths[i] = (tableWidth * fuelColRatios[i]).toInt()
+                    consumed += fuelColWidths[i]
+                }
+            }
+
+            if (y + 50 > tableBottom) {
+                canvas.drawText("Quản Lý Đội Xe", margin.toFloat(), (pageHeight - 36).toFloat(), footerPaint)
+                document.finishPage(page)
+                pageNumber++
+                val newPage = startNewPage()
+                page = newPage.first; canvas = newPage.second
+                y = 160f
+            }
+
+            canvas.drawRoundRect(
+                margin.toFloat(), y,
+                (margin + tableWidth).toFloat(), y + 38f,
+                8f, 8f, headerBgPaint
+            )
+            var x = margin.toFloat()
+            fuelColumns.forEachIndexed { i, title ->
+                canvas.drawText(title, x + 8f, y + 26f, headerPaint)
+                x += fuelColWidths[i]
+            }
+            y += 48f
+
+            val sortedTrips = trips.sortedBy { it.date }
+            sortedTrips.forEachIndexed { index, trip ->
+                if (y + rowHeight > tableBottom) {
+                    canvas.drawText("Quản Lý Đội Xe", margin.toFloat(), (pageHeight - 36).toFloat(), footerPaint)
+                    document.finishPage(page)
+                    pageNumber++
+                    val newPage = startNewPage()
+                    page = newPage.first; canvas = newPage.second
+                    y = 160f
+                }
+
+                if (index % 2 == 0) {
+                    canvas.drawRect(
+                        margin.toFloat(), y - 18f,
+                        (pageWidth - margin).toFloat(), y + 24f,
+                        zebraPaint
+                    )
+                }
+
+                val fuelVnd = CurrencyUtils.convertToVnd(trip.fuelCost, trip.fuelCurrency, sharedPref)
+                val values = listOf(
+                    (index + 1).toString(),
+                    dateFormat.format(Date(trip.date)),
+                    trip.truckName,
+                    CurrencyUtils.formatAmount(fuelVnd),
+                    "${CurrencyUtils.formatAmount(trip.fuelCost)} ${trip.fuelCurrency}"
+                )
+
+                var cellX = margin.toFloat()
+                values.forEachIndexed { i, value ->
+                    val clipped = when {
+                        i == 2 && value.length > 26 -> value.take(23) + "..."
+                        else -> value
+                    }
+                    if (i == 3) {
+                        canvas.drawText(clipped, cellX + fuelColWidths[i] - 10f, y, amountPaint)
+                    } else {
+                        canvas.drawText(clipped, cellX + 8f, y, cellPaint)
+                    }
+                    cellX += fuelColWidths[i]
+                }
+
+                canvas.drawLine(margin.toFloat(), y + 16f, (pageWidth - margin).toFloat(), y + 16f, linePaint)
+                y += rowHeight
+            }
+
+            y += 20f
+        }
+
+        // ============ KHOẢN ĐÃ ĐÓNG ============
+        if (payments.isNotEmpty()) {
+            if (y + 120 > tableBottom) {
+                canvas.drawText("Quản Lý Đội Xe", margin.toFloat(), (pageHeight - 36).toFloat(), footerPaint)
+                document.finishPage(page)
+                pageNumber++
+                val newPage = startNewPage()
+                page = newPage.first; canvas = newPage.second
+                y = 160f
+            }
+
+            canvas.drawRoundRect(
+                margin.toFloat(), y,
+                (pageWidth - margin).toFloat(), y + 42f,
+                10f, 10f, Paint().apply { color = Color.rgb(232, 245, 232) }
+            )
+            canvas.drawText("KHOẢN ĐÃ ĐÓNG (${payments.size} khoản)", (margin + 12).toFloat(), y + 28f, summaryGreenPaint)
+            y += 54f
+
+            // Payment table header
+            val payColumns = listOf("STT", "Ngày đóng", "Số tiền", "Ghi chú")
+            val payColRatios = floatArrayOf(0.07f, 0.22f, 0.28f, 0.43f)
+            val payColWidths = IntArray(payColRatios.size)
+            var consumed2 = 0
+            for (i in payColRatios.indices) {
+                if (i == payColRatios.lastIndex) {
+                    payColWidths[i] = tableWidth - consumed2
+                } else {
+                    payColWidths[i] = (tableWidth * payColRatios[i]).toInt()
+                    consumed2 += payColWidths[i]
+                }
+            }
+
+            canvas.drawRoundRect(
+                margin.toFloat(), y,
+                (margin + tableWidth).toFloat(), y + 38f,
+                8f, 8f, headerBgPaint
+            )
+            var px = margin.toFloat()
+            payColumns.forEachIndexed { i, title ->
+                canvas.drawText(title, px + 8f, y + 26f, headerPaint)
+                px += payColWidths[i]
+            }
+            y += 48f
+
+            val sortedPayments = payments.sortedBy { it.date }
+            sortedPayments.forEachIndexed { index, payment ->
+                if (y + rowHeight > tableBottom) {
+                    canvas.drawText("Quản Lý Đội Xe", margin.toFloat(), (pageHeight - 36).toFloat(), footerPaint)
+                    document.finishPage(page)
+                    pageNumber++
+                    val newPage = startNewPage()
+                    page = newPage.first; canvas = newPage.second
+                    y = 160f
+                }
+
+                if (index % 2 == 0) {
+                    canvas.drawRect(
+                        margin.toFloat(), y - 18f,
+                        (pageWidth - margin).toFloat(), y + 24f,
+                        zebraPaint
+                    )
+                }
+
+                val payValues = listOf(
+                    (index + 1).toString(),
+                    dateFormat.format(Date(payment.date)),
+                    "${CurrencyUtils.formatAmount(payment.amount)} VND",
+                    payment.note.ifBlank { "-" }
+                )
+
+                var cellX = margin.toFloat()
+                payValues.forEachIndexed { i, value ->
+                    val clipped = when {
+                        i == 3 && value.length > 40 -> value.take(37) + "..."
+                        else -> value
+                    }
+                    if (i == 2) {
+                        canvas.drawText(clipped, cellX + payColWidths[i] - 10f, y, amountPaint)
+                    } else {
+                        canvas.drawText(clipped, cellX + 8f, y, cellPaint)
+                    }
+                    cellX += payColWidths[i]
+                }
+
+                canvas.drawLine(margin.toFloat(), y + 16f, (pageWidth - margin).toFloat(), y + 16f, linePaint)
+                y += rowHeight
+            }
+        }
+
+        // Footer
+        canvas.drawText("Quản Lý Đội Xe - Báo cáo đại lý xăng dầu", margin.toFloat(), (pageHeight - 36).toFloat(), footerPaint)
+        document.finishPage(page)
+
+        FileOutputStream(file).use { output ->
+            document.writeTo(output)
+        }
+        document.close()
     }
 }

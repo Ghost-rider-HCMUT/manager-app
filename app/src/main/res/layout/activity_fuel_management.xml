@@ -42,7 +42,7 @@
                 android:textStyle="bold"
                 app:backgroundTint="@color/primary_gold"
                 app:cornerRadius="16dp"
-                app:icon="@android:drawable/ic_menu_save"
+                app:icon="@android:drawable/ic_menu_share"
                 app:iconTint="@color/dark_bg" />
 
             <LinearLayout
