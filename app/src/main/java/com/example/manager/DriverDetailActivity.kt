@@ -196,7 +196,7 @@ class DriverDetailActivity : AppCompatActivity() {
                     val monthTripCount = trips.size
 
                     val totalIncome = trips.sumOf { trip ->
-                        PriceLookup.resolveDriverFeeVnd(trip, sharedPref)
+                        PriceLookup.resolvePerDriverFeeVnd(trip, sharedPref)
                     }
                     val baseAdvance = if (selectedMonth == Calendar.getInstance().get(Calendar.MONTH) && selectedYear == Calendar.getInstance().get(Calendar.YEAR)) {
                         driver.advance
@@ -433,7 +433,7 @@ class DriverDetailActivity : AppCompatActivity() {
                 val file = File(monthFolder, fileName)
 
                 val totalIncome = trips.sumOf {
-                    PriceLookup.resolveDriverFeeVnd(it, sharedPref)
+                    PriceLookup.resolvePerDriverFeeVnd(it, sharedPref)
                 }
                 val totalAdvance = driver.advance + advances.sumOf {
                     CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
@@ -604,7 +604,7 @@ class DriverDetailActivity : AppCompatActivity() {
             if (index % 2 == 0) {
                 canvas.drawRect(margin.toFloat(), y - 18f, (margin + contentWidth).toFloat(), y + 16f, zebraPaint)
             }
-            val income = PriceLookup.resolveDriverFeeVnd(trip, sharedPref)
+            val income = PriceLookup.resolvePerDriverFeeVnd(trip, sharedPref)
             val rowDate = dateFmt.format(Date(trip.date))
             val rowTruck = if (trip.truckName.length > 18) trip.truckName.take(15) + "..." else trip.truckName
             val rowRouteRaw = if (trip.route.isBlank()) "-" else trip.route

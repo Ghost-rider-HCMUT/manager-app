@@ -87,12 +87,34 @@ class PriceManagementActivity : AppCompatActivity() {
             .setNegativeButton("HỦY", null)
             .create()
 
+        fun String?.toRateDoubleOrNull(): Double? {
+            val text = this?.trim()?.replace("\u00A0", "")?.replace(" ", "") ?: return null
+            if (text.isEmpty()) return null
+
+            val normalized = when {
+                text.contains(".") && text.contains(",") ->
+                    // ví dụ 1.275,50 => 1275.50
+                    text.replace(".", "").replace(",", ".")
+                text.contains(",") && !text.contains(".") -> {
+                    // nếu nhiều dấu phẩy có thể là group separator (750,000) hoặc decimal (5,635)
+                    val parts = text.split(",")
+                    if (parts.size > 1 && parts.last().length in 1..3 && parts.dropLast(1).all { it.length == 3 }) {
+                        // nhóm hàng nghìn: 750,000 => 750000
+                        text.replace(",", "")
+                    } else {
+                        // decimal: 5,635 => 5.635
+                        text.replace(",", ".")
+                    }
+                }
+                else -> text
+            }
+            return normalized.toDoubleOrNull()
+        }
+
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val kipRaw = etDialogKipRate.text?.toString()?.trim()?.replace(',', '.')
-                val thbRaw = etDialogThbRate.text?.toString()?.trim()?.replace(',', '.')
-                val kipRate = kipRaw?.toDoubleOrNull()
-                val thbRate = thbRaw?.toDoubleOrNull()
+                val kipRate = etDialogKipRate.text.toString().toRateDoubleOrNull()
+                val thbRate = etDialogThbRate.text.toString().toRateDoubleOrNull()
 
                 if (kipRate == null || thbRate == null || kipRate < 0 || thbRate < 0) {
                     Toast.makeText(this, "Vui lòng nhập tỷ giá hợp lệ (≥ 0)", Toast.LENGTH_SHORT).show()
