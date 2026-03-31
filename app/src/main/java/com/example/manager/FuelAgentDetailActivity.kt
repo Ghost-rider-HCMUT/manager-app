@@ -41,6 +41,9 @@ import java.util.*
 class FuelAgentDetailActivity : AppCompatActivity() {
 
     private lateinit var tvAgentName: TextView
+    private lateinit var tvAgentSelectedMonth: TextView
+    private lateinit var btnAgentPrevMonth: MaterialButton
+    private lateinit var btnAgentNextMonth: MaterialButton
     private lateinit var tvTotalAmount: TextView
     private lateinit var tvTotalPaid: TextView
     private lateinit var tvRemaining: TextView
@@ -65,6 +68,7 @@ class FuelAgentDetailActivity : AppCompatActivity() {
     private lateinit var btnAddPayment: MaterialButton
 
     private var agentName: String = ""
+    private var selectedCalendar = Calendar.getInstance()
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     private lateinit var paymentAdapter: AgentPaymentAdapter
 
@@ -77,9 +81,18 @@ class FuelAgentDetailActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         toolbar.setNavigationOnClickListener { finish() }
 
-        agentName = intent.getStringExtra("AGENT_NAME") ?: ""
+        agentName = intent.getStringExtra("AGENT_NAME")?.uppercase(Locale.getDefault()) ?: ""
+        
+        // Initialize selected month from MainActivity's saved month
+        val savedMonthYear = MonthContext.getSelectedMonth(this)
+        selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+        selectedCalendar.set(Calendar.YEAR, savedMonthYear.year)
+        selectedCalendar.set(Calendar.MONTH, savedMonthYear.month - 1)
 
         tvAgentName = findViewById(R.id.tvAgentName)
+        tvAgentSelectedMonth = findViewById(R.id.tvAgentSelectedMonth)
+        btnAgentPrevMonth = findViewById(R.id.btnAgentPrevMonth)
+        btnAgentNextMonth = findViewById(R.id.btnAgentNextMonth)
         tvTotalAmount = findViewById(R.id.tvTotalAmount)
         tvTotalPaid = findViewById(R.id.tvTotalPaid)
         tvRemaining = findViewById(R.id.tvRemaining)
@@ -100,6 +113,28 @@ class FuelAgentDetailActivity : AppCompatActivity() {
         btnAddPayment = findViewById(R.id.btnAddPayment)
 
         tvAgentName.text = "Đại lý: $agentName"
+
+        // Setup month navigation
+        btnAgentPrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            loadData()
+        }
+        btnAgentNextMonth.setOnClickListener {
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            loadData()
+        }
 
         // Setup tabs
         btnTabExportPdf.setOnClickListener { switchTab(0) }
@@ -130,7 +165,6 @@ class FuelAgentDetailActivity : AppCompatActivity() {
     private fun switchTab(tabIndex: Int) {
         // Reset all tabs appearance
         val inactiveStroke = getColor(R.color.primary_gold)
-        val activeColor = getColor(R.color.dark_bg)
         val activeTextColor = getColor(R.color.dark_bg)
         val inactiveTextColor = getColor(R.color.primary_gold)
 
@@ -170,19 +204,37 @@ class FuelAgentDetailActivity : AppCompatActivity() {
     }
 
     private fun loadData() {
+        val selectedMonth = selectedCalendar.get(Calendar.MONTH) + 1
+        val selectedYear = selectedCalendar.get(Calendar.YEAR)
+        
         lifecycleScope.launch(Dispatchers.IO) {
             val db = AppDatabase.getDatabase(this@FuelAgentDetailActivity)
-            val trips = db.tripDao().getTripsByFuelAgent(agentName)
-            val payments = db.agentPaymentDao().getPaymentsByAgent(agentName)
-            val totalPaid = db.agentPaymentDao().getTotalPaidByAgent(agentName) ?: 0.0
-
+            val allTrips = db.tripDao().getTripsByFuelAgent(agentName)
+            val allPayments = db.agentPaymentDao().getPaymentsByAgent(agentName)
+            
+            // Filter by selected month
+            val trips = allTrips.filter {
+                val tripCal = Calendar.getInstance().apply { timeInMillis = it.date }
+                tripCal.get(Calendar.MONTH) + 1 == selectedMonth && tripCal.get(Calendar.YEAR) == selectedYear
+            }
+            
+            val payments = allPayments.filter {
+                val paymentCal = Calendar.getInstance().apply { timeInMillis = it.date }
+                paymentCal.get(Calendar.MONTH) + 1 == selectedMonth && paymentCal.get(Calendar.YEAR) == selectedYear
+            }
+            
             val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
             val totalFuelVnd = trips.sumOf {
                 CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref)
             }
+            val totalPaid = payments.sumOf { it.amount }
             val remaining = totalFuelVnd - totalPaid
 
             withContext(Dispatchers.Main) {
+                // Update month display
+                tvAgentSelectedMonth.text = MonthContext.format(selectedMonth, selectedYear)
+                updateMonthNavigationState(selectedMonth, selectedYear)
+                
                 // Update summary
                 tvTotalAmount.text = "Tổng tiền: ${CurrencyUtils.formatAmount(totalFuelVnd)} VND"
                 tvTotalPaid.text = "Đã trả: ${CurrencyUtils.formatAmount(totalPaid)} VND"
@@ -202,6 +254,15 @@ class FuelAgentDetailActivity : AppCompatActivity() {
                 tvNoPayments.visibility = if (payments.isEmpty()) View.VISIBLE else View.GONE
             }
         }
+    }
+
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        val nextMonth = if (month == 12) 1 else month + 1
+        val nextYear = if (month == 12) year + 1 else year
+        
+        val canGoNext = !MonthContext.isFuture(nextMonth, nextYear)
+        btnAgentNextMonth.isEnabled = canGoNext
+        btnAgentNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun renderTripHistory(trips: List<Trip>) {
@@ -317,7 +378,12 @@ class FuelAgentDetailActivity : AppCompatActivity() {
                         paymentCalendar.get(Calendar.YEAR),
                         paymentCalendar.get(Calendar.MONTH),
                         paymentCalendar.get(Calendar.DAY_OF_MONTH)
-                    ).show()
+            ).apply {
+                show()
+                // OK xanh, Cancel đỏ (best practice UI)
+                getButton(DatePickerDialog.BUTTON_POSITIVE)?.setTextColor(getColor(R.color.income_green))
+                getButton(DatePickerDialog.BUTTON_NEGATIVE)?.setTextColor(getColor(R.color.expense_red))
+            }
                 } catch (e: Exception) {
                     Toast.makeText(this, "Không mở được bộ chọn ngày", Toast.LENGTH_SHORT).show()
                 }
@@ -326,7 +392,7 @@ class FuelAgentDetailActivity : AppCompatActivity() {
             CurrencyUtils.applyAmountFormatWatcher(etAmount)
 
             val dialog = AlertDialog.Builder(this)
-                .setTitle("Tạo Khoản Đóng")
+                .setTitle("THÊM KHOẢN ĐÃ ĐÓNG XĂNG DẦU")
                 .setView(dialogContainer)
                 .setPositiveButton("LƯU") { _, _ ->
                     val amount = CurrencyUtils.parseAmountInput(etAmount.text.toString())
@@ -334,6 +400,30 @@ class FuelAgentDetailActivity : AppCompatActivity() {
 
                     if (amount <= 0.0) {
                         Toast.makeText(this, "Số tiền không hợp lệ", Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+
+                    // Validation: Không cho phép thêm payment cho tháng tương lai
+                    val paymentMonth = paymentCalendar.get(Calendar.MONTH) + 1
+                    val paymentYear = paymentCalendar.get(Calendar.YEAR)
+                    if (MonthContext.isFuture(paymentMonth, paymentYear)) {
+                        Toast.makeText(
+                            this,
+                            "Không thể thêm khoản đóng cho tháng tương lai",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setPositiveButton
+                    }
+                    
+                    // Validation: Ngày đóng phải thuộc tháng đang xem
+                    val selectedMonth = selectedCalendar.get(Calendar.MONTH) + 1
+                    val selectedYear = selectedCalendar.get(Calendar.YEAR)
+                    if (paymentMonth != selectedMonth || paymentYear != selectedYear) {
+                        Toast.makeText(
+                            this,
+                            "Ngày đóng phải thuộc tháng ${MonthContext.format(selectedMonth, selectedYear)}",
+                            Toast.LENGTH_LONG
+                        ).show()
                         return@setPositiveButton
                     }
 
@@ -390,11 +480,24 @@ class FuelAgentDetailActivity : AppCompatActivity() {
     }
 
     private fun exportAgentPdf() {
+        val selectedMonth = selectedCalendar.get(Calendar.MONTH) + 1
+        val selectedYear = selectedCalendar.get(Calendar.YEAR)
+        
         lifecycleScope.launch(Dispatchers.IO) {
             val db = AppDatabase.getDatabase(this@FuelAgentDetailActivity)
-            val trips = db.tripDao().getTripsByFuelAgent(agentName)
-            val payments = db.agentPaymentDao().getPaymentsByAgent(agentName)
-            val totalPaid = db.agentPaymentDao().getTotalPaidByAgent(agentName) ?: 0.0
+            val allTrips = db.tripDao().getTripsByFuelAgent(agentName)
+            val allPayments = db.agentPaymentDao().getPaymentsByAgent(agentName)
+            
+            // Filter by selected month
+            val trips = allTrips.filter {
+                val tripCal = Calendar.getInstance().apply { timeInMillis = it.date }
+                tripCal.get(Calendar.MONTH) + 1 == selectedMonth && tripCal.get(Calendar.YEAR) == selectedYear
+            }
+            
+            val payments = allPayments.filter {
+                val paymentCal = Calendar.getInstance().apply { timeInMillis = it.date }
+                paymentCal.get(Calendar.MONTH) + 1 == selectedMonth && paymentCal.get(Calendar.YEAR) == selectedYear
+            }
 
             if (trips.isEmpty() && payments.isEmpty()) {
                 withContext(Dispatchers.Main) {
@@ -407,11 +510,11 @@ class FuelAgentDetailActivity : AppCompatActivity() {
             val totalFuelVnd = trips.sumOf {
                 CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref)
             }
+            val totalPaid = payments.sumOf { it.amount }
             val remaining = totalFuelVnd - totalPaid
 
-            val cal = Calendar.getInstance()
-            val month = cal.get(Calendar.MONTH) + 1
-            val year = cal.get(Calendar.YEAR)
+            val month = selectedMonth
+            val year = selectedYear
 
             val monthFolder = File(getExternalFilesDir(null), "thang_$month")
             if (!monthFolder.exists() && !monthFolder.mkdirs()) {

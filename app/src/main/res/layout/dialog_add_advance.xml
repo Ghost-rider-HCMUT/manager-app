@@ -52,6 +52,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
+        android:hint="Ứng vào lương tháng"
+        app:endIconMode="dropdown_menu"
+        app:startIconDrawable="@android:drawable/ic_menu_month">
+
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/etAdvanceSalaryMonth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="none"
+            android:textColor="@color/white" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/AppTextInputLayout.DriverDialog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
         android:hint="Đơn vị tiền"
         app:endIconMode="dropdown_menu"
         app:startIconDrawable="@android:drawable/ic_menu_sort_by_size">

@@ -46,7 +46,8 @@ class TruckDetailActivity : AppCompatActivity() {
     private lateinit var tvTotalRevenue: TextView
     private lateinit var tvTotalExpense: TextView
     private lateinit var tvNetProfit: TextView
-    private lateinit var btnSelectMonth: com.google.android.material.button.MaterialButton
+    private lateinit var btnTruckPrevMonth: com.google.android.material.button.MaterialButton
+    private lateinit var btnTruckNextMonth: com.google.android.material.button.MaterialButton
     private var selectedCalendar = Calendar.getInstance()
     private val TRUCK_PREF_KEY = "TRUCK_LIST"
     private val CURRENCY_OPTIONS = arrayOf("VND", "KIP", "THB")
@@ -59,17 +60,13 @@ class TruckDetailActivity : AppCompatActivity() {
         if (truckName.isBlank()) {
             truckName = intent.getStringExtra("TRUCK_NAME") ?: "N/A"
         }
-        val targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
-            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
-            ?.takeIf { it in 1..12 }
-        val targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
-            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
-            ?.takeIf { it >= 1900 }
-
-        if (targetMonth != null && targetYear != null) {
-            selectedCalendar.set(Calendar.YEAR, targetYear)
-            selectedCalendar.set(Calendar.MONTH, targetMonth - 1)
-        }
+        
+        selectedCalendar = MonthContext.initializeCalendar(
+            this,
+            intent,
+            EXTRA_TARGET_MONTH,
+            EXTRA_TARGET_YEAR
+        )
 
         val toolbar = findViewById<Toolbar>(R.id.toolbarDetail)
         setSupportActionBar(toolbar)
@@ -78,8 +75,7 @@ class TruckDetailActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.tvDetailTruckName).text = truckName
         initSummaryViews()
-        btnSelectMonth.visibility = View.GONE
-
+        setupMonthNavigation()
         setupClickListeners()
         loadCurrentMonthSummary()
     }
@@ -100,7 +96,41 @@ class TruckDetailActivity : AppCompatActivity() {
         tvTotalRevenue = findViewById(R.id.tvTruckTotalRevenue)
         tvTotalExpense = findViewById(R.id.tvTruckTotalExpense)
         tvNetProfit = findViewById(R.id.tvTruckNetProfit)
-        btnSelectMonth = findViewById(R.id.btnTruckSelectMonth)
+        btnTruckPrevMonth = findViewById(R.id.btnTruckPrevMonth)
+        btnTruckNextMonth = findViewById(R.id.btnTruckNextMonth)
+    }
+
+    private fun setupMonthNavigation() {
+        btnTruckPrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            loadCurrentMonthSummary()
+        }
+
+        btnTruckNextMonth.setOnClickListener {
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1 // 1-12
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            loadCurrentMonthSummary()
+        }
+    }
+
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        val nextMonth = if (month == 12) 1 else month + 1
+        val nextYear = if (month == 12) year + 1 else year
+        
+        val canGoNext = !MonthContext.isFuture(nextMonth, nextYear)
+        btnTruckNextMonth.isEnabled = canGoNext
+        btnTruckNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun setupClickListeners() {
@@ -151,7 +181,8 @@ class TruckDetailActivity : AppCompatActivity() {
         val month = selectedCalendar.get(Calendar.MONTH) + 1
         val year = selectedCalendar.get(Calendar.YEAR)
 
-        tvCurrentMonth.text = String.format(Locale.getDefault(), "Tháng %02d/%d", month, year)
+        tvCurrentMonth.text = MonthContext.format(month, year)
+        updateMonthNavigationState(month, year)
 
         lifecycleScope.launch {
             try {
@@ -313,9 +344,6 @@ class TruckDetailActivity : AppCompatActivity() {
         val cellPaint = Paint().apply {
             color = Color.BLACK
             textSize = 15f
-        }
-        val amountPaint = Paint(cellPaint).apply {
-            textAlign = Paint.Align.RIGHT
         }
         val linePaint = Paint().apply {
             color = Color.rgb(210, 210, 210)

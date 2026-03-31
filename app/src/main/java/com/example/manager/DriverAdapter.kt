@@ -18,7 +18,8 @@ class DriverAdapter(
 
     fun updateData(newDrivers: List<Driver>) {
         val diffResult = DiffUtil.calculateDiff(DriverDiffCallback(drivers, newDrivers))
-        drivers = newDrivers
+        // Keep adapter state isolated from external mutable lists.
+        drivers = newDrivers.toList()
         diffResult.dispatchUpdatesTo(this)
     }
 

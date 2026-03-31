@@ -19,6 +19,10 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class InitialExpenseDetailActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
+    }
 
     private var selectedMonth = Calendar.getInstance().get(Calendar.MONTH) + 1
     private var selectedYear = Calendar.getInstance().get(Calendar.YEAR)
@@ -32,6 +36,17 @@ class InitialExpenseDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_initial_expense_detail)
+
+        val targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
+            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
+            ?.takeIf { it in 1..12 }
+        val targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
+            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
+            ?.takeIf { it >= 1900 }
+        if (targetMonth != null && targetYear != null) {
+            selectedMonth = targetMonth
+            selectedYear = targetYear
+        }
 
         setupToolbar()
         initViews()
@@ -72,6 +87,13 @@ class InitialExpenseDetailActivity : AppCompatActivity() {
         }
 
         btnNextMonth.setOnClickListener {
+            val nextMonth = if (selectedMonth == 12) 1 else selectedMonth + 1
+            val nextYear = if (selectedMonth == 12) selectedYear + 1 else selectedYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
             selectedMonth++
             if (selectedMonth > 12) {
                 selectedMonth = 1
@@ -84,6 +106,15 @@ class InitialExpenseDetailActivity : AppCompatActivity() {
 
     private fun updateMonthLabel() {
         tvMonth.text = String.format(Locale.getDefault(), "Tháng %02d/%d", selectedMonth, selectedYear)
+        updateMonthNavigationState()
+    }
+
+    private fun updateMonthNavigationState() {
+        val nextMonth = if (selectedMonth == 12) 1 else selectedMonth + 1
+        val nextYear = if (selectedMonth == 12) selectedYear + 1 else selectedYear
+        val canGoNext = !MonthContext.isFuture(nextMonth, nextYear)
+        btnNextMonth.isEnabled = canGoNext
+        btnNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun loadExpenseData() {

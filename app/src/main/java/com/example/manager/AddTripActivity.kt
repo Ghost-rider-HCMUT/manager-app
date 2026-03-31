@@ -186,6 +186,26 @@ class AddTripActivity : AppCompatActivity() {
     }
 
     private fun setupFuelAgentSelector() {
+        // Auto-uppercase when typing
+        etFuelAgent.addTextChangedListener(object : android.text.TextWatcher {
+            private var isUpdating = false
+            
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (isUpdating) return
+                
+                val text = s.toString()
+                val upperText = text.uppercase(Locale.getDefault())
+                
+                if (text != upperText) {
+                    isUpdating = true
+                    s?.replace(0, s.length, upperText)
+                    isUpdating = false
+                }
+            }
+        })
+        
         lifecycleScope.launch(Dispatchers.IO) {
             val agents = AppDatabase.getDatabase(this@AddTripActivity).fuelAgentDao().getAll().map { it.name }
             withContext(Dispatchers.Main) {
@@ -434,7 +454,7 @@ class AddTripActivity : AppCompatActivity() {
         val driverFee = CurrencyUtils.parseAmountInput(etDriverFee.text.toString())
         val initialExpense = CurrencyUtils.parseAmountInput(etInitialExpense.text.toString())
         val fuelCost = CurrencyUtils.parseAmountInput(etFuel.text.toString())
-        val fuelAgent = etFuelAgent.text.toString().trim()
+        val fuelAgent = etFuelAgent.text.toString().trim().uppercase(Locale.getDefault())
         val repairCost = CurrencyUtils.parseAmountInput(etRepair.text.toString())
         val repairNote = etRepairNote.text.toString().trim()
         val otherCost = CurrencyUtils.parseAmountInput(etOther.text.toString())
@@ -448,6 +468,15 @@ class AddTripActivity : AppCompatActivity() {
         cal.timeInMillis = date
         val tripMonth = cal.get(Calendar.MONTH) + 1
         val tripYear = cal.get(Calendar.YEAR)
+
+        if (targetMonth != null && targetYear != null && (tripMonth != targetMonth || tripYear != targetYear)) {
+            Toast.makeText(
+                this,
+                "Bạn đang ở tháng ${MonthContext.format(targetMonth!!, targetYear!!)}. Vui lòng chọn đúng tháng.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
 
         val trip = Trip(
             id = if (editingTripId == -1) 0 else editingTripId,

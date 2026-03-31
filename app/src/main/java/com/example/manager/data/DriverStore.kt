@@ -67,14 +67,18 @@ object DriverStore {
             for (i in 0 until arr.length()) {
                 try {
                     val obj = arr.getJSONObject(i)
+                    val date = obj.optLong("date", System.currentTimeMillis())
+                    val dateCal = java.util.Calendar.getInstance().apply { timeInMillis = date }
                     result.add(
                         DriverAdvance(
-                            date = obj.optLong("date", System.currentTimeMillis()),
+                            date = date,
                             amount = obj.optDouble("amount", 0.0),
                             currency = obj.optString("currency", "VND")
                                 .uppercase()
                                 .takeIf { it == "VND" || it == "KIP" || it == "THB" } ?: "VND",
-                            note = obj.optString("note", "")
+                            note = obj.optString("note", ""),
+                            salaryMonth = obj.optInt("salaryMonth", dateCal.get(java.util.Calendar.MONTH) + 1),
+                            salaryYear = obj.optInt("salaryYear", dateCal.get(java.util.Calendar.YEAR))
                         )
                     )
                 } catch (e: Exception) {
@@ -112,6 +116,8 @@ object DriverStore {
                         put("amount", item.amount)
                         put("currency", item.currency)
                         put("note", item.note)
+                        put("salaryMonth", item.salaryMonth)
+                        put("salaryYear", item.salaryYear)
                     }
                 )
             }

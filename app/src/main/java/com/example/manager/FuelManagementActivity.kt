@@ -32,6 +32,10 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class FuelManagementActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
+    }
 
     private lateinit var agentListContainer: LinearLayout
     private val selectedCalendar = Calendar.getInstance()
@@ -39,6 +43,22 @@ class FuelManagementActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_fuel_management)
+
+        val targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
+            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
+            ?.takeIf { it in 1..12 }
+        val targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
+            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
+            ?.takeIf { it >= 1900 }
+        if (targetMonth != null && targetYear != null) {
+            selectedCalendar.set(Calendar.MONTH, targetMonth - 1)
+            selectedCalendar.set(Calendar.YEAR, targetYear)
+        } else {
+            // Fallback to saved month from MainActivity
+            val savedMonthYear = MonthContext.getSelectedMonth(this)
+            selectedCalendar.set(Calendar.YEAR, savedMonthYear.year)
+            selectedCalendar.set(Calendar.MONTH, savedMonthYear.month - 1)
+        }
 
         val toolbar = findViewById<Toolbar>(R.id.toolbarFuel)
         setSupportActionBar(toolbar)
@@ -148,7 +168,7 @@ class FuelManagementActivity : AppCompatActivity() {
 
     private fun showAddAgentDialog() {
         val input = TextInputEditText(this).apply {
-            hint = "Tên đại lý (VD: Petrolimex Số 1)"
+            hint = "TÊN ĐẠI LÝ (VD: PETROLIMEX SỐ 1)"
             setPadding(64, 40, 64, 40)
             setTextColor(getColor(R.color.white))
             backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.primary_gold))
@@ -158,7 +178,7 @@ class FuelManagementActivity : AppCompatActivity() {
             .setTitle("Thêm Đại Lý")
             .setView(input)
             .setPositiveButton("LƯU") { _, _ ->
-                val name = input.text.toString().trim()
+                val name = input.text.toString().trim().uppercase(Locale.getDefault())
                 if (name.isNotEmpty()) {
                     saveAgent(name)
                 }
@@ -198,8 +218,6 @@ class FuelManagementActivity : AppCompatActivity() {
     }
 
     private fun exportFuelReport() {
-        // Luôn lấy tháng hiện tại, bỏ bước chọn tháng
-        selectedCalendar.time = Calendar.getInstance().time
         val month = selectedCalendar.get(Calendar.MONTH) + 1
         val year = selectedCalendar.get(Calendar.YEAR)
 

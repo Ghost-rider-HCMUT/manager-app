@@ -20,9 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -31,9 +29,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var tvTotalBalance: TextView
+    private lateinit var tvTotalIncome: TextView
+    private lateinit var tvTotalExpense: TextView
     private lateinit var tvSummaryMonth: TextView
-    private lateinit var btnSummarySelectMonth: MaterialButton
+    private lateinit var btnSummaryPrevMonth: MaterialButton
+    private lateinit var btnSummaryNextMonth: MaterialButton
     private val selectedCalendar = Calendar.getInstance()
+    private lateinit var sharedPref: android.content.SharedPreferences
 
     private val firstLaunchImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -45,12 +47,44 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tvTotalBalance = findViewById(R.id.tvTotalBalance)
-        tvSummaryMonth = findViewById(R.id.tvSummaryMonth)
-        btnSummarySelectMonth = findViewById(R.id.btnSummarySelectMonth)
+        sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
 
-        btnSummarySelectMonth.setOnClickListener {
-            showMonthPicker()
+        // Restore selected month from SharedPreferences (persists across activity transitions)
+        val savedMonthYear = MonthContext.getSelectedMonth(this)
+        selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+        selectedCalendar.set(Calendar.YEAR, savedMonthYear.year)
+        selectedCalendar.set(Calendar.MONTH, savedMonthYear.month - 1)
+
+        tvTotalBalance = findViewById(R.id.tvTotalBalance)
+        tvTotalIncome = findViewById(R.id.tvTotalIncome)
+        tvTotalExpense = findViewById(R.id.tvTotalExpense)
+        tvSummaryMonth = findViewById(R.id.tvSummaryMonth)
+        btnSummaryPrevMonth = findViewById(R.id.btnSummaryPrevMonth)
+        btnSummaryNextMonth = findViewById(R.id.btnSummaryNextMonth)
+
+        btnSummaryPrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            saveSelectedMonth()
+            loadOwnerProfitSummary()
+        }
+        btnSummaryNextMonth.setOnClickListener {
+            // Calculate what the next month would be
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1 // 1-12
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            // Allow navigation up to and including current month
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            saveSelectedMonth()
+            loadOwnerProfitSummary()
         }
 
         findViewById<MaterialCardView>(R.id.cardTruckManagement).setOnClickListener {
@@ -68,15 +102,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialCardView>(R.id.cardInitialExpense).setOnClickListener {
-            startActivity(Intent(this, InitialExpenseDetailActivity::class.java))
+            startActivity(Intent(this, InitialExpenseDetailActivity::class.java).apply {
+                putExtra(InitialExpenseDetailActivity.EXTRA_TARGET_MONTH, selectedCalendar.get(Calendar.MONTH) + 1)
+                putExtra(InitialExpenseDetailActivity.EXTRA_TARGET_YEAR, selectedCalendar.get(Calendar.YEAR))
+            })
         }
 
         findViewById<MaterialCardView>(R.id.cardAdditionalExpense).setOnClickListener {
-            startActivity(Intent(this, AdditionalExpenseActivity::class.java))
+            startActivity(Intent(this, AdditionalExpenseActivity::class.java).apply {
+                putExtra(AdditionalExpenseActivity.EXTRA_TARGET_MONTH, selectedCalendar.get(Calendar.MONTH) + 1)
+                putExtra(AdditionalExpenseActivity.EXTRA_TARGET_YEAR, selectedCalendar.get(Calendar.YEAR))
+            })
         }
 
         findViewById<MaterialCardView>(R.id.cardFuelManagement).setOnClickListener {
-            startActivity(Intent(this, FuelManagementActivity::class.java))
+            startActivity(Intent(this, FuelManagementActivity::class.java).apply {
+                putExtra(FuelManagementActivity.EXTRA_TARGET_MONTH, selectedCalendar.get(Calendar.MONTH) + 1)
+                putExtra(FuelManagementActivity.EXTRA_TARGET_YEAR, selectedCalendar.get(Calendar.YEAR))
+            })
         }
 
         findViewById<MaterialCardView>(R.id.cardPriceSettings).setOnClickListener {
@@ -84,7 +127,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialCardView>(R.id.cardDriverSettings).setOnClickListener {
-            startActivity(Intent(this, DriverManagementActivity::class.java))
+            startActivity(Intent(this, DriverManagementActivity::class.java).apply {
+                putExtra(DriverManagementActivity.EXTRA_TARGET_MONTH, selectedCalendar.get(Calendar.MONTH) + 1)
+                putExtra(DriverManagementActivity.EXTRA_TARGET_YEAR, selectedCalendar.get(Calendar.YEAR))
+            })
         }
 
         // Mở Kho lưu trữ file
@@ -98,6 +144,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         maybeShowFirstLaunchImportPrompt()
+    }
+
+    private fun saveSelectedMonth() {
+        MonthContext.saveSelectedMonth(
+            this,
+            selectedCalendar.get(Calendar.MONTH) + 1,
+            selectedCalendar.get(Calendar.YEAR)
+        )
     }
 
     private fun showClearDataDialog() {
@@ -116,7 +170,6 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("XÁC NHẬN") { _, _ ->
                 val pinInput = input.text.toString()
-                val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
                 val savedPin = sharedPref.getString("SAVED_PIN", null)
 
                 if (CurrencyUtils.hashPin(pinInput) == savedPin && pinInput.isNotEmpty()) {
@@ -145,7 +198,6 @@ class MainActivity : AppCompatActivity() {
                 database.additionalExpenseDao().deleteAll()
 
                 // Clear SharedPreferences on IO thread for performance
-                val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
                 sharedPref.edit().clear().apply()
 
                 // Switch back to Main for UI
@@ -171,28 +223,37 @@ class MainActivity : AppCompatActivity() {
         loadOwnerProfitSummary()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // No longer needed as we save to SharedPreferences
+    }
+
     private fun loadOwnerProfitSummary() {
         val month = selectedCalendar.get(Calendar.MONTH) + 1
         val year = selectedCalendar.get(Calendar.YEAR)
-        tvSummaryMonth.text = String.format(Locale.getDefault(), "Tháng %02d / %d", month, year)
+        tvSummaryMonth.text = MonthContext.format(month, year)
+        updateMonthNavigationState(month, year)
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
                 val db = AppDatabase.getDatabase(this@MainActivity)
                 val trips = db.tripDao().getAllTrips()
                 val monthTrips = trips.filter { it.month == month && it.year == year }
                 val monthAdditionalExpenses = db.additionalExpenseDao().getByMonth(month, year)
 
-                val totalProfitVnd = monthTrips.sumOf { trip ->
-                    val incomeVnd = PriceLookup.resolveIncomeVnd(trip, sharedPref)
-                    val costVnd = PriceLookup.resolveTotalCostVnd(trip, sharedPref)
-                    incomeVnd - costVnd
-                } - monthAdditionalExpenses.sumOf {
+                val totalIncomeVnd = monthTrips.sumOf { trip ->
+                    PriceLookup.resolveIncomeVnd(trip, sharedPref)
+                }
+                val totalExpenseVnd = monthTrips.sumOf { trip ->
+                    PriceLookup.resolveTotalCostVnd(trip, sharedPref)
+                } + monthAdditionalExpenses.sumOf {
                     CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
                 }
+                val totalProfitVnd = totalIncomeVnd - totalExpenseVnd
 
                 withContext(Dispatchers.Main) {
+                    tvTotalIncome.text = "${CurrencyUtils.formatAmount(totalIncomeVnd)} VND"
+                    tvTotalExpense.text = "${CurrencyUtils.formatAmount(totalExpenseVnd)} VND"
                     tvTotalBalance.text = "${CurrencyUtils.formatAmount(totalProfitVnd)} VND"
                     tvTotalBalance.setTextColor(
                         getColor(if (totalProfitVnd >= 0) R.color.income_green else R.color.expense_red)
@@ -200,43 +261,22 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
+                    tvTotalIncome.text = "0 VND"
+                    tvTotalExpense.text = "0 VND"
                     tvTotalBalance.text = "0 VND"
                 }
             }
         }
     }
 
-    private fun showMonthPicker() {
-        val options = mutableListOf<Pair<String, Calendar>>()
-        val formatter = SimpleDateFormat("MM/yyyy", Locale.getDefault())
-        val current = Calendar.getInstance()
-
-        for (offset in -24..24) {
-            val cal = (current.clone() as Calendar).apply { add(Calendar.MONTH, offset) }
-            options.add("Tháng ${formatter.format(cal.time)}" to cal)
-        }
-
-        val selectedMonth = selectedCalendar.get(Calendar.MONTH)
-        val selectedYear = selectedCalendar.get(Calendar.YEAR)
-        val checkedIndex = options.indexOfFirst {
-            it.second.get(Calendar.MONTH) == selectedMonth &&
-                it.second.get(Calendar.YEAR) == selectedYear
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Chọn tháng phân tích")
-            .setSingleChoiceItems(options.map { it.first }.toTypedArray(), checkedIndex) { dialog, which ->
-                val picked = options[which].second
-                selectedCalendar.set(Calendar.YEAR, picked.get(Calendar.YEAR))
-                selectedCalendar.set(Calendar.MONTH, picked.get(Calendar.MONTH))
-                loadOwnerProfitSummary()
-                dialog.dismiss()
-            }
-            .setNegativeButton("HỦY", null)
-            .create()
-
-        dialog.show()
-        DialogColorizer.apply(dialog, this)
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        // Calculate next month
+        val nextMonth = if (month == 12) 1 else month + 1
+        val nextYear = if (month == 12) year + 1 else year
+        
+        val canGoNext = !MonthContext.isFuture(nextMonth, nextYear)
+        btnSummaryNextMonth.isEnabled = canGoNext
+        btnSummaryNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun maybeShowFirstLaunchImportPrompt() {

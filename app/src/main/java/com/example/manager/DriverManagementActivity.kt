@@ -24,12 +24,16 @@ class DriverManagementActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_ADD_DIALOG = "OPEN_ADD_DRIVER_DIALOG"
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
     }
 
     private lateinit var rvDrivers: RecyclerView
     private lateinit var tvDriverCount: TextView
     private lateinit var adapter: DriverAdapter
     private val drivers = mutableListOf<Driver>()
+    private var targetMonth: Int? = null
+    private var targetYear: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,11 +43,18 @@ class DriverManagementActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbarDriver).setNavigationOnClickListener { finish() }
 
+        targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
+            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
+            ?.takeIf { it in 1..12 }
+        targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
+            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
+            ?.takeIf { it >= 1900 }
+
         rvDrivers = findViewById(R.id.rvDrivers)
         tvDriverCount = findViewById(R.id.tvDriverCount)
 
         adapter = DriverAdapter(
-            drivers = drivers,
+            drivers = drivers.toList(),
             onClick = { openDriverDetail(it.name) },
             onEdit = { showEditDriverDialog(it) },
             onDelete = { confirmDelete(it) }
@@ -66,7 +77,8 @@ class DriverManagementActivity : AppCompatActivity() {
         val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
         drivers.clear()
         drivers.addAll(DriverStore.getDrivers(sharedPref).sortedBy { it.name.lowercase(Locale.getDefault()) })
-        adapter.updateData(drivers)
+        // Pass immutable snapshot so DiffUtil can detect list changes correctly.
+        adapter.updateData(drivers.toList())
         tvDriverCount.text = "Tổng tài xế: ${drivers.size}"
     }
 
@@ -159,6 +171,8 @@ class DriverManagementActivity : AppCompatActivity() {
     private fun openDriverDetail(driverName: String) {
         startActivity(Intent(this, DriverDetailActivity::class.java).apply {
             putExtra(DriverDetailActivity.EXTRA_DRIVER_NAME, driverName)
+            targetMonth?.let { putExtra(DriverDetailActivity.EXTRA_TARGET_MONTH, it) }
+            targetYear?.let { putExtra(DriverDetailActivity.EXTRA_TARGET_YEAR, it) }
         })
     }
 }

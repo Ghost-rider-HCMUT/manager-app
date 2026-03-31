@@ -26,7 +26,7 @@
             style="@style/AppTextInputLayout.DriverDialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Tên xe"
+            android:hint="TÊN XE"
             app:startIconDrawable="@android:drawable/ic_menu_directions">
 
             <com.google.android.material.textfield.TextInputEditText

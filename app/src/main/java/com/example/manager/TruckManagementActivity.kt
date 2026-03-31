@@ -34,6 +34,7 @@ class TruckManagementActivity : AppCompatActivity() {
 
         sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
         truckListContainer = findViewById(R.id.truckListContainer)
+        
         targetMonth = intent.takeIf { it.hasExtra(TruckDetailActivity.EXTRA_TARGET_MONTH) }
             ?.getIntExtra(TruckDetailActivity.EXTRA_TARGET_MONTH, -1)
             ?.takeIf { it in 1..12 }

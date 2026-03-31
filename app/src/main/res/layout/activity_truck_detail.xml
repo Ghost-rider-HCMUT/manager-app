@@ -74,6 +74,7 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <!-- Month Navigation -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -81,35 +82,59 @@
                         android:orientation="horizontal"
                         android:layout_marginBottom="12dp">
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTruckPrevMonth"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetLeft="0dp"
+                            android:insetTop="0dp"
+                            android:insetRight="0dp"
+                            android:insetBottom="0dp"
+                            android:text="◀"
+                            android:textColor="@color/primary_gold"
+                            android:textSize="16sp"
+                            app:backgroundTint="@android:color/transparent"
+                            app:rippleColor="@color/primary_gold" />
+
                         <TextView
                             android:id="@+id/tvTruckCurrentMonth"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Tháng 03/2026"
+                            android:gravity="center"
+                            android:text="03/2026"
                             android:textColor="@color/primary_gold"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvTruckTripCount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="10dp"
-                            android:text="0 chuyến"
-                            android:textColor="@color/white"
-                            android:textSize="12sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTruckSelectMonth"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="0dp"
-                            android:text="Đổi tháng"
-                            android:textColor="@color/primary_gold" />
+                            android:id="@+id/btnTruckNextMonth"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetLeft="0dp"
+                            android:insetTop="0dp"
+                            android:insetRight="0dp"
+                            android:insetBottom="0dp"
+                            android:text="▶"
+                            android:textColor="@color/primary_gold"
+                            android:textSize="16sp"
+                            app:backgroundTint="@android:color/transparent"
+                            app:rippleColor="@color/primary_gold" />
                     </LinearLayout>
+
+                    <!-- Trip Count -->
+                    <TextView
+                        android:id="@+id/tvTruckTripCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="0 chuyến"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="12dp" />
 
                     <GridLayout
                         android:layout_width="match_parent"

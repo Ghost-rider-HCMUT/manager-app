@@ -46,23 +46,46 @@
                     android:orientation="horizontal"
                     android:layout_marginBottom="16dp">
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOverviewPrevMonth"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="&lt;"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
+
                     <TextView
                         android:id="@+id/tvCurrentMonth"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Tháng 03/2024"
+                        android:gravity="center"
+                        android:text="03/2024"
                         android:textColor="@color/white"
-                        android:textSize="18sp"
+                        android:textSize="20sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectMonth"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Đổi tháng"
-                        android:textColor="@color/primary_gold" />
+                        android:id="@+id/btnOverviewNextMonth"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="&gt;"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
                 </LinearLayout>
 
                 <GridLayout

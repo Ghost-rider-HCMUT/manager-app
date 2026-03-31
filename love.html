@@ -1,0 +1,382 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Hoàng Phong ❤️ Thiên Anh</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Floating hearts background */
+        .heart-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        
+        .floating-heart {
+            position: absolute;
+            font-size: 20px;
+            animation: float-up 8s infinite ease-in;
+            opacity: 0;
+        }
+        
+        @keyframes float-up {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        /* Main container */
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        /* Content card */
+        .card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .title {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 25px;
+        }
+        
+        /* Photo section */
+        .photo-section {
+            margin: 25px 0;
+            position: relative;
+        }
+        
+        .couple-photo {
+            width: 100%;
+            max-width: 350px;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 15px;
+            object-fit: cover;
+        }
+        
+        /* Big heart button */
+        .heart-container {
+            margin: 25px auto;
+            position: relative;
+        }
+        
+        .big-heart {
+            font-size: 80px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            filter: drop-shadow(0 10px 30px rgba(255, 255, 255, 0.3));
+            animation: heartbeat 1.5s infinite;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            10%, 30% { transform: scale(1.1); }
+            20%, 40% { transform: scale(1); }
+        }
+        
+        .big-heart:active {
+            transform: scale(1.3) !important;
+        }
+        
+        .tap-hint {
+            font-size: 13px;
+            color: #999;
+            margin-top: 10px;
+        }
+        
+        /* Fullscreen heart overlay */
+        .heart-explosion {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .heart-explosion.active {
+            display: flex;
+        }
+        
+        .giant-heart {
+            font-size: 200px;
+            animation: pulse 1s infinite;
+            filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.3));
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        
+        .message {
+            font-size: 18px;
+            color: #333;
+            line-height: 1.7;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+        
+        .days-together {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin: 25px 0;
+        }
+        
+        .days-number {
+            font-size: 56px;
+            font-weight: 700;
+            margin: 10px 0;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .days-label {
+            font-size: 15px;
+            opacity: 0.95;
+        }
+        
+        .quote {
+            font-style: italic;
+            color: #666;
+            font-size: 15px;
+            margin: 20px 0;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 4px solid #ff6b6b;
+            line-height: 1.6;
+        }
+        
+        .footer-message {
+            font-size: 15px;
+            color: #555;
+            line-height: 1.7;
+            margin: 20px 0;
+        }
+        
+        /* Responsive */
+        @media (max-width: 480px) {
+            .card { padding: 25px 20px; }
+            .title { font-size: 24px; }
+            .big-heart { font-size: 70px; }
+            .giant-heart { font-size: 150px; }
+            .days-number { font-size: 48px; }
+            .message { font-size: 16px; }
+            .couple-photo { max-width: 100%; }
+        }
+        
+        @media (max-width: 375px) {
+            .giant-heart { font-size: 120px; }
+            .days-number { font-size: 42px; }
+        }
+        
+        /* iOS specific */
+        @supports (-webkit-touch-callout: none) {
+            body {
+                -webkit-user-select: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            
+            .big-heart {
+                -webkit-touch-callout: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating hearts background -->
+    <div class="heart-bg" id="heartBg"></div>
+    
+    <!-- Fullscreen heart explosion -->
+    <div class="heart-explosion" id="heartExplosion">
+        <div class="giant-heart">❤️</div>
+    </div>
+    
+    <!-- Main content -->
+    <div class="container">
+        <div class="card">
+            <h1 class="title">Hoàng Phong ❤️ Thiên Anh</h1>
+            <p class="subtitle">Câu chuyện tình yêu của chúng mình</p>
+            
+            <!-- Photo section -->
+            <div class="photo-section">
+                <img src="couple-photo.jpg" alt="Hoàng Phong & Thiên Anh" class="couple-photo" id="couplePhoto">
+            </div>
+            
+            <!-- Big heart button -->
+            <div class="heart-container">
+                <div class="big-heart" id="bigHeart">💖</div>
+                <p class="tap-hint">Nhấn vào trái tim ✨</p>
+            </div>
+            
+            <p class="message">
+                Hoàng Phong nhớ Thiên Anh nhiều lắm! 💕
+            </p>
+            
+            <div class="days-together">
+                <div class="days-label">Chúng mình đã bên nhau</div>
+                <div class="days-number" id="daysCount">0</div>
+                <div class="days-label">ngày rồi đó!</div>
+            </div>
+            
+            <div class="quote">
+                "Tình yêu không phải là nhìn nhau, mà là cùng nhau nhìn về một hướng."
+            </div>
+            
+            <p class="footer-message">
+                Từ ngày 05/02/2025 đến nay, mỗi ngày bên em đều là một món quà đặc biệt. 
+                Anh yêu em nhiều lắm! 💖
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        // Calculate days together
+        function calculateDays() {
+            const startDate = new Date('2025-02-05');
+            const today = new Date();
+            const diffTime = Math.abs(today - startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            document.getElementById('daysCount').textContent = diffDays;
+        }
+        
+        calculateDays();
+        
+        // Create floating hearts
+        function createFloatingHeart() {
+            const heart = document.createElement('div');
+            heart.className = 'floating-heart';
+            heart.textContent = ['❤️', '💕', '💖', '💗', '💓'][Math.floor(Math.random() * 5)];
+            heart.style.left = Math.random() * 100 + '%';
+            heart.style.animationDelay = Math.random() * 5 + 's';
+            heart.style.fontSize = (Math.random() * 15 + 15) + 'px';
+            document.getElementById('heartBg').appendChild(heart);
+            
+            setTimeout(() => heart.remove(), 8000);
+        }
+        
+        // Generate hearts continuously
+        setInterval(createFloatingHeart, 600);
+        
+        // Big heart click effect
+        const bigHeart = document.getElementById('bigHeart');
+        const heartExplosion = document.getElementById('heartExplosion');
+        let isExploding = false;
+        
+        function triggerHeartExplosion() {
+            if (isExploding) return;
+            
+            isExploding = true;
+            heartExplosion.classList.add('active');
+            
+            // Vibrate if supported
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100, 50, 200]);
+            }
+            
+            // Create burst of hearts
+            for (let i = 0; i < 20; i++) {
+                setTimeout(createFloatingHeart, i * 50);
+            }
+            
+            setTimeout(() => {
+                heartExplosion.classList.remove('active');
+                isExploding = false;
+            }, 2000);
+        }
+        
+        // Click handler
+        bigHeart.addEventListener('click', triggerHeartExplosion);
+        
+        // Touch handlers for better iOS experience
+        bigHeart.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            this.style.transform = 'scale(1.3)';
+        }, { passive: false });
+        
+        bigHeart.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            this.style.transform = 'scale(1)';
+            triggerHeartExplosion();
+        }, { passive: false });
+        
+        // Prevent zoom on double tap
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+        
+        // Handle image error
+        document.getElementById('couplePhoto').addEventListener('error', function() {
+            this.style.display = 'none';
+        });
+        
+        // Console easter egg
+        console.log('%c❤️ Hoàng Phong yêu Thiên Anh ❤️', 'color: #ff6b6b; font-size: 24px; font-weight: bold;');
+        console.log('%cMade with love 💕', 'color: #764ba2; font-size: 14px;');
+    </script>
+</body>
+</html>

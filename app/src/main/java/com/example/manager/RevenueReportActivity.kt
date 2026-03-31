@@ -55,13 +55,14 @@ class RevenueReportActivity : AppCompatActivity() {
     private lateinit var tvRevenueTotalIncome: TextView
     private lateinit var tvRevenueTotalAdditional: TextView
     private lateinit var tvRevenueNet: TextView
-    private lateinit var btnRevenueSelectMonth: MaterialButton
+    private lateinit var btnRevenuePrevMonth: MaterialButton
+    private lateinit var btnRevenueNextMonth: MaterialButton
     private lateinit var btnExportRevenueReport: MaterialButton
     private lateinit var btnSortByDay: MaterialButton
     private lateinit var btnSortByTruck: MaterialButton
     private lateinit var rvRevenue: RecyclerView
 
-    private val selectedCalendar = Calendar.getInstance()
+    private var selectedCalendar = Calendar.getInstance()
     private lateinit var appSharedPref: android.content.SharedPreferences
 
     private var monthTrips: List<Trip> = emptyList()
@@ -78,17 +79,12 @@ class RevenueReportActivity : AppCompatActivity() {
 
         appSharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
 
-        val targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
-            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
-            ?.takeIf { it in 1..12 }
-        val targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
-            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
-            ?.takeIf { it >= 1900 }
-
-        if (targetMonth != null && targetYear != null) {
-            selectedCalendar.set(Calendar.YEAR, targetYear)
-            selectedCalendar.set(Calendar.MONTH, targetMonth - 1)
-        }
+        selectedCalendar = MonthContext.initializeCalendar(
+            this,
+            intent,
+            EXTRA_TARGET_MONTH,
+            EXTRA_TARGET_YEAR
+        )
 
         setupToolbar()
         initViews()
@@ -109,7 +105,8 @@ class RevenueReportActivity : AppCompatActivity() {
         tvRevenueTotalIncome = findViewById(R.id.tvRevenueTotalIncome)
         tvRevenueTotalAdditional = findViewById(R.id.tvRevenueTotalAdditional)
         tvRevenueNet = findViewById(R.id.tvRevenueNet)
-        btnRevenueSelectMonth = findViewById(R.id.btnRevenueSelectMonth)
+        btnRevenuePrevMonth = findViewById(R.id.btnRevenuePrevMonth)
+        btnRevenueNextMonth = findViewById(R.id.btnRevenueNextMonth)
         btnExportRevenueReport = findViewById(R.id.btnExportRevenueReport)
         btnSortByDay = findViewById(R.id.btnSortByDay)
         btnSortByTruck = findViewById(R.id.btnSortByTruck)
@@ -122,7 +119,26 @@ class RevenueReportActivity : AppCompatActivity() {
     }
 
     private fun setupActions() {
-        btnRevenueSelectMonth.setOnClickListener { showMonthPicker() }
+        btnRevenuePrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            loadRevenueData()
+        }
+        btnRevenueNextMonth.setOnClickListener {
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1 // 1-12
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            loadRevenueData()
+        }
         btnExportRevenueReport.setOnClickListener { exportRevenueReportPdf() }
 
         btnSortByDay.setOnClickListener {
@@ -154,7 +170,8 @@ class RevenueReportActivity : AppCompatActivity() {
     private fun loadRevenueData() {
         val month = selectedCalendar.get(Calendar.MONTH) + 1
         val year = selectedCalendar.get(Calendar.YEAR)
-        tvRevenueMonth.text = String.format(Locale.getDefault(), "Tháng %02d/%d", month, year)
+        tvRevenueMonth.text = "Tháng ${MonthContext.format(month, year)}"
+        updateMonthNavigationState(month, year)
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -194,6 +211,12 @@ class RevenueReportActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        val canGoNext = !MonthContext.isFuture(month + 1, year)
+        btnRevenueNextMonth.isEnabled = canGoNext
+        btnRevenueNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun buildDayItems(trips: List<Trip>): List<RevenueListItem> {
@@ -263,6 +286,7 @@ class RevenueReportActivity : AppCompatActivity() {
         return items
     }
 
+    @Suppress("unused")
     private fun showMonthPicker() {
         val options = mutableListOf<Pair<String, Calendar>>()
         val formatter = SimpleDateFormat("MM/yyyy", Locale.getDefault())

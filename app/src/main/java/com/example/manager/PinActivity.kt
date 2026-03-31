@@ -52,7 +52,7 @@ class PinActivity : AppCompatActivity() {
             val child = keypad.getChildAt(i)
             if (child is Button && child.id != R.id.btnDelete) {
                 child.setOnClickListener {
-                    onNumberTyped((child as Button).text.toString())
+                    onNumberTyped(child.text.toString())
                 }
             }
         }

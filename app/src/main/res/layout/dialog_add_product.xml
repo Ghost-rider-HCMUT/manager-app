@@ -26,7 +26,7 @@
         android:id="@+id/etAddProductName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Tên chặng đi (VD: Vinh - Hà Nội)"
+        android:hint="TÊN CHẶNG ĐI (VD: VINH - HÀ NỘI)"
         android:textColor="@color/white"
         android:textColorHint="#666666"
         android:backgroundTint="@color/primary_gold" />

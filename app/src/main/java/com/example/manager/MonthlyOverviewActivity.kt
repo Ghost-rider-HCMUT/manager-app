@@ -1,6 +1,5 @@
 package com.example.manager
 
-import android.app.DatePickerDialog
 import android.content.Context
 import android.util.Log
 import android.os.Bundle
@@ -20,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.content.Intent
-import java.text.SimpleDateFormat
 import java.util.*
 
 class MonthlyOverviewActivity : AppCompatActivity() {
@@ -36,6 +34,8 @@ class MonthlyOverviewActivity : AppCompatActivity() {
     private lateinit var tvExpenseTotal: TextView
     private lateinit var tvNetTotal: TextView
     private lateinit var rvTrips: RecyclerView
+    private lateinit var btnPrevMonth: MaterialButton
+    private lateinit var btnNextMonth: MaterialButton
     private lateinit var adapter: TripAdapter
     private lateinit var appSharedPref: android.content.SharedPreferences
 
@@ -64,8 +64,25 @@ class MonthlyOverviewActivity : AppCompatActivity() {
         initViews()
         loadMonthlyData()
 
-        findViewById<MaterialButton>(R.id.btnSelectMonth).setOnClickListener {
-            showMonthPicker()
+        btnPrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            loadMonthlyData()
+        }
+        btnNextMonth.setOnClickListener {
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1 // 1-12
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            loadMonthlyData()
         }
 
         findViewById<View>(R.id.fabAddTrip).setOnClickListener {
@@ -104,6 +121,8 @@ class MonthlyOverviewActivity : AppCompatActivity() {
         tvExpenseTotal = findViewById(R.id.tvTotalExpense)
         tvNetTotal = findViewById(R.id.tvNetProfit)
         rvTrips = findViewById(R.id.rvTrips)
+        btnPrevMonth = findViewById(R.id.btnOverviewPrevMonth)
+        btnNextMonth = findViewById(R.id.btnOverviewNextMonth)
 
         adapter = TripAdapter(
             trips = emptyList(),
@@ -128,8 +147,8 @@ class MonthlyOverviewActivity : AppCompatActivity() {
         val month = selectedCalendar.get(Calendar.MONTH) + 1
         val year = selectedCalendar.get(Calendar.YEAR)
         
-        val sdf = SimpleDateFormat("MM/yyyy", Locale.getDefault())
-        tvMonth.text = "Tháng ${sdf.format(selectedCalendar.time)}"
+        tvMonth.text = MonthContext.format(month, year)
+        updateMonthNavigationState(month, year)
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -180,23 +199,10 @@ class MonthlyOverviewActivity : AppCompatActivity() {
         tvNetTotal.setTextColor(getColor(if (netAmount >= 0) R.color.income_green else R.color.expense_red))
     }
 
-    private fun showMonthPicker() {
-        // Simple month picker using DatePickerDialog but hiding days
-        val dpd = DatePickerDialog(
-            this,
-            android.R.style.Theme_DeviceDefault_Light_Dialog,
-            { _, year, month, _ ->
-                selectedCalendar.set(Calendar.YEAR, year)
-                selectedCalendar.set(Calendar.MONTH, month)
-                loadMonthlyData()
-            },
-            selectedCalendar.get(Calendar.YEAR),
-            selectedCalendar.get(Calendar.MONTH),
-            selectedCalendar.get(Calendar.DAY_OF_MONTH)
-        )
-        // Note: Standard DatePickerDialog doesn't easily support month-only mode across all Android versions
-        // In a "Great App Creator" role, one might use a custom picker, but for now we'll use this
-        dpd.show()
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        val canGoNext = !MonthContext.isFuture(month + 1, year)
+        btnNextMonth.isEnabled = canGoNext
+        btnNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun confirmDeleteTrip(trip: Trip) {

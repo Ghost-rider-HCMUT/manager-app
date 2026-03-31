@@ -58,15 +58,36 @@
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRevenueSelectMonth"
+                        android:id="@+id/btnRevenuePrevMonth"
                         style="@style/Widget.Material3.Button"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:minWidth="0dp"
-                        android:text=""
-                        app:backgroundTint="@color/primary_gold"
-                        app:icon="@drawable/ic_month_switch"
-                        app:iconTint="@color/dark_bg" />
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="‹"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRevenueNextMonth"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="›"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
                 </LinearLayout>
 
                 <TextView

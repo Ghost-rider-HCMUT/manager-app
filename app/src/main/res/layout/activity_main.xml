@@ -81,54 +81,136 @@
                         android:orientation="horizontal"
                         android:layout_marginBottom="10dp">
 
-                        <TextView
-                            android:id="@+id/tvSummaryMonth"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Tháng 03 / 2026"
-                            android:textColor="@color/primary_gold"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSummaryPrevMonth"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="&lt;"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSummarySelectMonth"
-                            style="@style/Widget.Material3.Button"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:text=""
-                                app:backgroundTint="@color/primary_gold"
-                            app:icon="@drawable/ic_month_switch"
-                                app:iconTint="@color/dark_bg" />
+                    <TextView
+                        android:id="@+id/tvSummaryMonth"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="03/2026"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSummaryNextMonth"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@android:color/transparent"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="0dp"
+                        android:text="&gt;"
+                        android:textColor="@color/primary_gold"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:rippleColor="@color/primary_gold" />
                     </LinearLayout>
 
+                    <!-- Thu về -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:layout_marginBottom="6dp">
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="LỢI NHUẬN"
+                            android:text="Thu về: "
+                            android:textColor="@color/text_secondary"
+                            android:textSize="16sp" />
+                        <TextView
+                            android:id="@+id/tvTotalIncome"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0 VND"
                             android:textColor="@color/income_green"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="end" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvTotalBalance"
-                        android:layout_width="wrap_content"
+                    <!-- Chi phí -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="0 đ"
-                        android:textColor="@color/income_green"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="6dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Chi phí: "
+                            android:textColor="@color/text_secondary"
+                            android:textSize="16sp" />
+                        <TextView
+                            android:id="@+id/tvTotalExpense"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0 VND"
+                            android:textColor="@color/expense_red"
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="end" />
+                    </LinearLayout>
+
+                    <!-- Divider -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="8dp"
+                        android:background="@color/primary_gold"
+                        android:alpha="0.3" />
+
+                    <!-- Lợi nhuận -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Lợi nhuận: "
+                            android:textColor="@color/primary_gold"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvTotalBalance"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0 VND"
+                            android:textColor="@color/income_green"
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="end" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

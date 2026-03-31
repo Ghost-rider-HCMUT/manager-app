@@ -29,6 +29,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +44,8 @@ class DriverDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_DRIVER_NAME = "DRIVER_NAME"
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
     }
 
     private lateinit var driverName: String
@@ -58,7 +61,8 @@ class DriverDetailActivity : AppCompatActivity() {
 
     private lateinit var btnTabTrips: MaterialButton
     private lateinit var btnTabAdvances: MaterialButton
-    private lateinit var btnSelectMonth: MaterialButton
+    private lateinit var btnDriverPrevMonth: MaterialButton
+    private lateinit var btnDriverNextMonth: MaterialButton
     private lateinit var btnAddAdvance: MaterialButton
     private lateinit var btnExportDriverReport: MaterialButton
     private lateinit var layoutAdvancesSection: LinearLayout
@@ -85,6 +89,13 @@ class DriverDetailActivity : AppCompatActivity() {
             finish()
             return
         }
+        
+        selectedCalendar = MonthContext.initializeCalendar(
+            this,
+            intent,
+            EXTRA_TARGET_MONTH,
+            EXTRA_TARGET_YEAR
+        )
 
         sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -94,10 +105,6 @@ class DriverDetailActivity : AppCompatActivity() {
 
         btnAddAdvance.setOnClickListener {
             showAddAdvanceDialog()
-        }
-
-        btnSelectMonth.setOnClickListener {
-            showMonthPicker()
         }
 
         btnExportDriverReport.setOnClickListener {
@@ -134,7 +141,8 @@ class DriverDetailActivity : AppCompatActivity() {
 
         btnTabTrips = findViewById(R.id.btnTabTrips)
         btnTabAdvances = findViewById(R.id.btnTabAdvances)
-        btnSelectMonth = findViewById(R.id.btnDriverSelectMonth)
+        btnDriverPrevMonth = findViewById(R.id.btnDriverPrevMonth)
+        btnDriverNextMonth = findViewById(R.id.btnDriverNextMonth)
         btnAddAdvance = findViewById(R.id.btnAddAdvance)
         btnExportDriverReport = findViewById(R.id.btnExportDriverReport)
         layoutAdvancesSection = findViewById(R.id.layoutAdvancesSection)
@@ -143,6 +151,27 @@ class DriverDetailActivity : AppCompatActivity() {
 
         btnTabTrips.setOnClickListener { showTripsTab() }
         btnTabAdvances.setOnClickListener { showAdvancesTab() }
+        
+        btnDriverPrevMonth.setOnClickListener {
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, -1)
+            loadDriverData()
+        }
+        btnDriverNextMonth.setOnClickListener {
+            val currentMonth = selectedCalendar.get(Calendar.MONTH) + 1 // 1-12
+            val currentYear = selectedCalendar.get(Calendar.YEAR)
+            
+            val nextMonth = if (currentMonth == 12) 1 else currentMonth + 1
+            val nextYear = if (currentMonth == 12) currentYear + 1 else currentYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
+            selectedCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            selectedCalendar.add(Calendar.MONTH, 1)
+            loadDriverData()
+        }
     }
 
     private fun setupLists() {
@@ -168,12 +197,12 @@ class DriverDetailActivity : AppCompatActivity() {
 
         val selectedMonth = selectedCalendar.get(Calendar.MONTH)
         val selectedYear = selectedCalendar.get(Calendar.YEAR)
-        tvSelectedMonth.text = "Tháng ${String.format(Locale.getDefault(), "%02d", selectedMonth + 1)}/$selectedYear"
+        tvSelectedMonth.text = MonthContext.format(selectedMonth + 1, selectedYear)
+        updateMonthNavigationState(selectedMonth + 1, selectedYear)
 
         val advances = DriverStore.getAdvances(sharedPref, driver.name)
             .filter {
-                val c = Calendar.getInstance().apply { timeInMillis = it.date }
-                c.get(Calendar.MONTH) == selectedMonth && c.get(Calendar.YEAR) == selectedYear
+                it.salaryMonth == selectedMonth + 1 && it.salaryYear == selectedYear
             }
             .sortedByDescending { it.date }
 
@@ -198,12 +227,8 @@ class DriverDetailActivity : AppCompatActivity() {
                     val totalIncome = trips.sumOf { trip ->
                         PriceLookup.resolvePerDriverFeeVnd(trip, sharedPref)
                     }
-                    val baseAdvance = if (selectedMonth == Calendar.getInstance().get(Calendar.MONTH) && selectedYear == Calendar.getInstance().get(Calendar.YEAR)) {
-                        driver.advance
-                    } else {
-                        0.0
-                    }
-                    val totalAdvance = baseAdvance + advances.sumOf {
+                    // Do not carry legacy global advance into month-scoped report.
+                    val totalAdvance = advances.sumOf {
                         CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
                     }
                     val remaining = totalIncome - totalAdvance
@@ -231,19 +256,10 @@ class DriverDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMonthPicker() {
-        DatePickerDialog(
-            this,
-            android.R.style.Theme_DeviceDefault_Light_Dialog,
-            { _, year, month, _ ->
-                selectedCalendar.set(Calendar.YEAR, year)
-                selectedCalendar.set(Calendar.MONTH, month)
-                loadDriverData()
-            },
-            selectedCalendar.get(Calendar.YEAR),
-            selectedCalendar.get(Calendar.MONTH),
-            selectedCalendar.get(Calendar.DAY_OF_MONTH)
-        ).show()
+    private fun updateMonthNavigationState(month: Int, year: Int) {
+        val canGoNext = !MonthContext.isFuture(month + 1, year)
+        btnDriverNextMonth.isEnabled = canGoNext
+        btnDriverNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun showTripsTab() {
@@ -289,6 +305,10 @@ class DriverDetailActivity : AppCompatActivity() {
         val etAmount = view.findViewById<TextInputEditText>(R.id.etAdvanceAmount)
         val etCurrency = view.findViewById<MaterialAutoCompleteTextView>(R.id.etAdvanceCurrency)
         val etNote = view.findViewById<TextInputEditText>(R.id.etAdvanceNote)
+
+        // Ẩn dropdown tháng lương - tự động lấy tháng đang xem
+        val etSalaryMonth = view.findViewById<MaterialAutoCompleteTextView>(R.id.etAdvanceSalaryMonth)
+        (etSalaryMonth?.parent?.parent as? View)?.visibility = View.GONE
 
         val currencyAdapter = ArrayAdapter(this, R.layout.item_currency_dropdown, ADVANCE_CURRENCIES)
         etCurrency.setAdapter(currencyAdapter)
@@ -364,10 +384,29 @@ class DriverDetailActivity : AppCompatActivity() {
                         .uppercase()
                         .takeIf { it in ADVANCE_CURRENCIES } ?: "VND"
 
-                    if (calendar.get(Calendar.MONTH) != selectedCalendar.get(Calendar.MONTH) ||
-                        calendar.get(Calendar.YEAR) != selectedCalendar.get(Calendar.YEAR)
-                    ) {
-                        Toast.makeText(this, "Ngày ứng tiền phải thuộc tháng đang phân tích", Toast.LENGTH_LONG).show()
+                    // Tự động lấy tháng đang phân tích làm tháng lương
+                    val salaryMonth = selectedCalendar.get(Calendar.MONTH) + 1
+                    val salaryYear = selectedCalendar.get(Calendar.YEAR)
+
+                    // Validation: Không cho phép thêm ứng tiền cho tháng tương lai
+                    if (MonthContext.isFuture(salaryMonth, salaryYear)) {
+                        Toast.makeText(
+                            this,
+                            "Không thể thêm ứng tiền cho tháng tương lai",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setPositiveButton
+                    }
+                    
+                    // Validation: Ngày ứng tiền phải thuộc tháng đang xem
+                    val advanceMonth = calendar.get(Calendar.MONTH) + 1
+                    val advanceYear = calendar.get(Calendar.YEAR)
+                    if (advanceMonth != salaryMonth || advanceYear != salaryYear) {
+                        Toast.makeText(
+                            this,
+                            "Ngày ứng tiền phải thuộc tháng ${MonthContext.format(salaryMonth, salaryYear)}",
+                            Toast.LENGTH_LONG
+                        ).show()
                         return@setPositiveButton
                     }
 
@@ -375,7 +414,9 @@ class DriverDetailActivity : AppCompatActivity() {
                         date = calendar.timeInMillis,
                         amount = amount,
                         currency = selectedCurrency,
-                        note = etNote.text?.toString()?.trim().orEmpty()
+                        note = etNote.text?.toString()?.trim().orEmpty(),
+                        salaryMonth = salaryMonth,
+                        salaryYear = salaryYear
                     )
                     
                     DriverStore.addAdvance(sharedPref, driverName, item)
@@ -411,9 +452,8 @@ class DriverDetailActivity : AppCompatActivity() {
                     .sortedBy { it.date }
                 val advances = DriverStore.getAdvances(sharedPref, driverName)
                     .filter {
-                        val c = Calendar.getInstance().apply { timeInMillis = it.date }
-                        c.get(Calendar.MONTH) == selectedCalendar.get(Calendar.MONTH) &&
-                            c.get(Calendar.YEAR) == selectedCalendar.get(Calendar.YEAR)
+                        it.salaryMonth == selectedCalendar.get(Calendar.MONTH) + 1 &&
+                            it.salaryYear == selectedCalendar.get(Calendar.YEAR)
                     }
                     .sortedBy { it.date }
 
@@ -435,7 +475,8 @@ class DriverDetailActivity : AppCompatActivity() {
                 val totalIncome = trips.sumOf {
                     PriceLookup.resolvePerDriverFeeVnd(it, sharedPref)
                 }
-                val totalAdvance = driver.advance + advances.sumOf {
+                // Export follows month-scoped data only, no legacy carry-over.
+                val totalAdvance = advances.sumOf {
                     CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
                 }
                 val remaining = totalIncome - totalAdvance

@@ -38,6 +38,10 @@ import java.util.Date
 import java.util.Locale
 
 class AdditionalExpenseActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_TARGET_MONTH = "TARGET_MONTH"
+        const val EXTRA_TARGET_YEAR = "TARGET_YEAR"
+    }
 
     private var selectedMonth = Calendar.getInstance().get(Calendar.MONTH) + 1
     private var selectedYear = Calendar.getInstance().get(Calendar.YEAR)
@@ -59,6 +63,22 @@ class AdditionalExpenseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_additional_expense)
+
+        val targetMonth = intent.takeIf { it.hasExtra(EXTRA_TARGET_MONTH) }
+            ?.getIntExtra(EXTRA_TARGET_MONTH, -1)
+            ?.takeIf { it in 1..12 }
+        val targetYear = intent.takeIf { it.hasExtra(EXTRA_TARGET_YEAR) }
+            ?.getIntExtra(EXTRA_TARGET_YEAR, -1)
+            ?.takeIf { it >= 1900 }
+        if (targetMonth != null && targetYear != null) {
+            selectedMonth = targetMonth
+            selectedYear = targetYear
+        } else {
+            // Fallback to saved month from MainActivity
+            val savedMonthYear = MonthContext.getSelectedMonth(this)
+            selectedMonth = savedMonthYear.month
+            selectedYear = savedMonthYear.year
+        }
 
         setupToolbar()
         initViews()
@@ -105,6 +125,13 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         }
 
         btnNextMonth.setOnClickListener {
+            val nextMonth = if (selectedMonth == 12) 1 else selectedMonth + 1
+            val nextYear = if (selectedMonth == 12) selectedYear + 1 else selectedYear
+            
+            if (MonthContext.isFuture(nextMonth, nextYear)) {
+                return@setOnClickListener
+            }
+            
             selectedMonth++
             if (selectedMonth > 12) {
                 selectedMonth = 1
@@ -119,7 +146,16 @@ class AdditionalExpenseActivity : AppCompatActivity() {
     }
 
     private fun updateMonthLabel() {
-        tvMonth.text = String.format(Locale.getDefault(), "Tháng %02d/%d", selectedMonth, selectedYear)
+        tvMonth.text = "Tháng ${MonthContext.format(selectedMonth, selectedYear)}"
+        updateMonthNavigationState()
+    }
+
+    private fun updateMonthNavigationState() {
+        val nextMonth = if (selectedMonth == 12) 1 else selectedMonth + 1
+        val nextYear = if (selectedMonth == 12) selectedYear + 1 else selectedYear
+        val canGoNext = !MonthContext.isFuture(nextMonth, nextYear)
+        btnNextMonth.isEnabled = canGoNext
+        btnNextMonth.alpha = if (canGoNext) 1f else 0.4f
     }
 
     private fun loadExpenseData() {
@@ -242,6 +278,16 @@ class AdditionalExpenseActivity : AppCompatActivity() {
                     Toast.makeText(this, "Vui lòng nhập lý do", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
+                val expenseMonth = formCalendar.get(Calendar.MONTH) + 1
+                val expenseYear = formCalendar.get(Calendar.YEAR)
+                if (expenseMonth != selectedMonth || expenseYear != selectedYear) {
+                    Toast.makeText(
+                        this,
+                        "Bạn đang ở tháng ${MonthContext.format(selectedMonth, selectedYear)}. Vui lòng chọn đúng tháng.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setPositiveButton
+                }
 
                 val model = AdditionalExpense(
                     id = expense?.id ?: 0,
@@ -250,8 +296,8 @@ class AdditionalExpenseActivity : AppCompatActivity() {
                     amount = amount,
                     reason = reason,
                     currency = "VND",
-                    month = formCalendar.get(Calendar.MONTH) + 1,
-                    year = formCalendar.get(Calendar.YEAR)
+                    month = expenseMonth,
+                    year = expenseYear
                 )
 
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -402,7 +448,6 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         canvas.drawText("Ngày xuất: $generatedAt", margin.toFloat(), 160f, infoPaint)
         canvas.drawText("Tổng chi: ${formatter.format(totalExpenseVnd)}", margin.toFloat(), 188f, infoPaint)
 
-        var x = margin.toFloat()
         var y = 250f
 
         // Draw header
