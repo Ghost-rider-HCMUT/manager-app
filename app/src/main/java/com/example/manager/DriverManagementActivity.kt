@@ -75,6 +75,10 @@ class DriverManagementActivity : AppCompatActivity() {
 
     private fun loadDrivers() {
         val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
+        
+        // Dọn dẹp drivers trước khi load
+        DriverStore.cleanupDrivers(sharedPref)
+        
         drivers.clear()
         drivers.addAll(DriverStore.getDrivers(sharedPref).sortedBy { it.name.lowercase(Locale.getDefault()) })
         // Pass immutable snapshot so DiffUtil can detect list changes correctly.

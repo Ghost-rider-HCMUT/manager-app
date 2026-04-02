@@ -55,6 +55,7 @@ class DriverDetailActivity : AppCompatActivity() {
     private lateinit var tvMeta: TextView
     private lateinit var tvSelectedMonth: TextView
     private lateinit var tvMonthTripCount: TextView
+    private lateinit var tvTotalTripCount: TextView
     private lateinit var tvTotalIncome: TextView
     private lateinit var tvTotalAdvance: TextView
     private lateinit var tvRemaining: TextView
@@ -135,6 +136,7 @@ class DriverDetailActivity : AppCompatActivity() {
         tvMeta = findViewById(R.id.tvDriverDetailMeta)
         tvSelectedMonth = findViewById(R.id.tvDriverSelectedMonth)
         tvMonthTripCount = findViewById(R.id.tvDriverMonthTrips)
+        tvTotalTripCount = findViewById(R.id.tvDriverTotalTrips)
         tvTotalIncome = findViewById(R.id.tvDriverTotalIncome)
         tvTotalAdvance = findViewById(R.id.tvDriverTotalAdvance)
         tvRemaining = findViewById(R.id.tvDriverRemaining)
@@ -208,13 +210,16 @@ class DriverDetailActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val trips = AppDatabase.getDatabase(this@DriverDetailActivity)
+                // Lấy tất cả chuyến đi của tài xế
+                val allTrips = AppDatabase.getDatabase(this@DriverDetailActivity)
                     .tripDao()
                     .getTripsByDriverOrDriver2(driver.name)
-                    .filter {
-                        val c = Calendar.getInstance().apply { timeInMillis = it.date }
-                        c.get(Calendar.MONTH) == selectedMonth && c.get(Calendar.YEAR) == selectedYear
-                    }
+                
+                // Filter chuyến đi theo tháng đang chọn
+                val monthTrips = allTrips.filter {
+                    val c = Calendar.getInstance().apply { timeInMillis = it.date }
+                    c.get(Calendar.MONTH) == selectedMonth && c.get(Calendar.YEAR) == selectedYear
+                }
 
                 withContext(Dispatchers.Main) {
                     // Check if activity is still alive before updating UI
@@ -222,9 +227,10 @@ class DriverDetailActivity : AppCompatActivity() {
                         return@withContext
                     }
 
-                    val monthTripCount = trips.size
+                    val monthTripCount = monthTrips.size
+                    val totalTripCount = allTrips.size
 
-                    val totalIncome = trips.sumOf { trip ->
+                    val totalIncome = monthTrips.sumOf { trip ->
                         PriceLookup.resolvePerDriverFeeVnd(trip, sharedPref)
                     }
                     // Do not carry legacy global advance into month-scoped report.
@@ -234,11 +240,12 @@ class DriverDetailActivity : AppCompatActivity() {
                     val remaining = totalIncome - totalAdvance
 
                     tvMonthTripCount.text = "Tháng đã chọn: $monthTripCount chuyến"
+                    tvTotalTripCount.text = "Tổng cộng: $totalTripCount chuyến"
                     tvTotalIncome.text = "Tổng thu nhập: ${CurrencyUtils.formatAmount(totalIncome)} VND"
                     tvTotalAdvance.text = "Tiền đã ứng: ${CurrencyUtils.formatAmount(totalAdvance)} VND"
                     tvRemaining.text = "Còn lại: ${CurrencyUtils.formatAmount(remaining)} VND"
 
-                    tripAdapter.updateData(trips)
+                    tripAdapter.updateData(monthTrips)
                     advanceAdapter.updateData(advances)
                     if (isAdvancesTabSelected) {
                         showAdvancesTab()
@@ -293,9 +300,9 @@ class DriverDetailActivity : AppCompatActivity() {
     }
 
     private fun buildMeta(driver: Driver): String {
-        val birthday = if (driver.birthday.isBlank()) "-" else driver.birthday
-        val phone = if (driver.phone.isBlank()) "-" else driver.phone
-        val hometown = if (driver.hometown.isBlank()) "-" else driver.hometown
+        val birthday = CurrencyUtils.safeString(driver.birthday).ifBlank { "-" }
+        val phone = CurrencyUtils.safeString(driver.phone).ifBlank { "-" }
+        val hometown = CurrencyUtils.safeString(driver.hometown).ifBlank { "-" }
         return "NS: $birthday • SĐT: $phone • Quê: $hometown"
     }
 
@@ -441,15 +448,14 @@ class DriverDetailActivity : AppCompatActivity() {
             try {
                 val driver = DriverStore.getDrivers(sharedPref).firstOrNull { it.name == driverName }
                     ?: Driver(name = driverName)
-                val trips = AppDatabase.getDatabase(this@DriverDetailActivity)
+                val allTrips = AppDatabase.getDatabase(this@DriverDetailActivity)
                     .tripDao()
                     .getTripsByDriverOrDriver2(driverName)
-                    .filter {
-                        val c = Calendar.getInstance().apply { timeInMillis = it.date }
-                        c.get(Calendar.MONTH) == selectedCalendar.get(Calendar.MONTH) &&
-                            c.get(Calendar.YEAR) == selectedCalendar.get(Calendar.YEAR)
-                    }
-                    .sortedBy { it.date }
+                val trips = allTrips.filter {
+                    val c = Calendar.getInstance().apply { timeInMillis = it.date }
+                    c.get(Calendar.MONTH) == selectedCalendar.get(Calendar.MONTH) &&
+                        c.get(Calendar.YEAR) == selectedCalendar.get(Calendar.YEAR)
+                }.sortedBy { it.date }
                 val advances = DriverStore.getAdvances(sharedPref, driverName)
                     .filter {
                         it.salaryMonth == selectedCalendar.get(Calendar.MONTH) + 1 &&

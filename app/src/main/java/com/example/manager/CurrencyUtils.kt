@@ -22,6 +22,20 @@ object CurrencyUtils {
     private const val DEFAULT_KIP_TO_VND = 0.0
     private const val DEFAULT_THB_TO_VND = 0.0
 
+    /**
+     * Kiểm tra xem string có phải là null/empty/blank hoặc "null" string không
+     */
+    fun isNullOrBlankOrNullString(value: String?): Boolean {
+        return value.isNullOrBlank() || value == "null"
+    }
+
+    /**
+     * Trả về string an toàn, thay thế null/"null" bằng empty string
+     */
+    fun safeString(value: String?): String {
+        return if (isNullOrBlankOrNullString(value)) "" else value!!
+    }
+
     fun getKipToVndRate(sharedPref: SharedPreferences): Double {
         // Ưu tiên đọc từ String trước (chính xác hơn Float)
         val stored = try {

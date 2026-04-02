@@ -31,7 +31,7 @@ class InitialExpenseAdapter(
         holder.tvDate.text = dateFormat.format(Date(item.date))
         holder.tvTruck.text = "Xe: ${item.truckName}"
         
-        val driverInfo = if (item.driverName2.isNotBlank()) {
+        val driverInfo = if (!CurrencyUtils.isNullOrBlankOrNullString(item.driverName2)) {
             "TX1: ${item.driverName} | TX2: ${item.driverName2}"
         } else {
             "TX: ${item.driverName}"

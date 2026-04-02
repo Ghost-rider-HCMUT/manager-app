@@ -160,8 +160,8 @@ object BackupManager {
                     id = if (overwriteExisting) 0 else item.optInt("id", 0),
                     truckName = item.optString("truckName", ""),
                     date = item.optLong("date", System.currentTimeMillis()),
-                    driverName = item.optString("driverName", ""),
-                    driverName2 = item.optString("driverName2", "").ifBlank { null },
+                    driverName = CurrencyUtils.safeString(item.optString("driverName", "")),
+                    driverName2 = if (item.isNull("driverName2")) null else CurrencyUtils.safeString(item.optString("driverName2", "")).ifBlank { null },
                     route = item.optString("route", ""),
                     income = item.optDouble("income", 0.0),
                     revenue = item.optDouble("revenue", 0.0),
@@ -237,6 +237,9 @@ object BackupManager {
                 putFloat(CurrencyUtils.PREF_RATE_THB_TO_VND, 750f)
             }
         }
+
+        // Dọn dẹp danh sách tài xế sau khi import
+        DriverStore.cleanupDrivers(prefs)
 
         return ImportStats(
             tripCount = tripsArray.length(),

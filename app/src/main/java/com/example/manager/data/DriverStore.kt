@@ -2,6 +2,7 @@ package com.example.manager.data
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.example.manager.CurrencyUtils
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,23 +17,31 @@ object DriverStore {
             val arr = JSONArray(raw)
             val result = mutableListOf<Driver>()
 
-            for (i in 0 until arr.length()) {
-                try {
-                    val obj = arr.getJSONObject(i)
-                    result.add(
-                        Driver(
-                            name = obj.optString("name", "Unknown Driver"),
-                            birthday = obj.optString("birthday", ""),
-                            phone = obj.optString("phone", ""),
-                            hometown = obj.optString("hometown", ""),
-                            debt = obj.optDouble("debt", 0.0),
-                            advance = obj.optDouble("advance", 0.0)
+                for (i in 0 until arr.length()) {
+                    try {
+                        val obj = arr.getJSONObject(i)
+                        val name = obj.optString("name", "Unknown Driver")
+                        
+                        // Bỏ qua tài xế nếu name là null, empty hoặc "null" string
+                        if (CurrencyUtils.isNullOrBlankOrNullString(name) || name == "Unknown Driver") {
+                            Log.w(TAG, "Skipping driver with invalid name: '$name'")
+                            continue
+                        }
+                        
+                        result.add(
+                            Driver(
+                                name = name,
+                                birthday = CurrencyUtils.safeString(obj.optString("birthday", "")),
+                                phone = CurrencyUtils.safeString(obj.optString("phone", "")),
+                                hometown = CurrencyUtils.safeString(obj.optString("hometown", "")),
+                                debt = obj.optDouble("debt", 0.0),
+                                advance = obj.optDouble("advance", 0.0)
+                            )
                         )
-                    )
-                } catch (e: Exception) {
-                    Log.w(TAG, "Skipping malformed driver entry at index $i", e)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Skipping malformed driver entry at index $i", e)
+                    }
                 }
-            }
             result
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing drivers from SharedPreferences", e)
@@ -43,16 +52,19 @@ object DriverStore {
     fun saveDrivers(sharedPref: SharedPreferences, drivers: List<Driver>) {
         val arr = JSONArray()
         drivers.forEach { driver ->
-            arr.put(
-                JSONObject().apply {
-                    put("name", driver.name)
-                    put("birthday", driver.birthday)
-                    put("phone", driver.phone)
-                    put("hometown", driver.hometown)
-                    put("debt", driver.debt)
-                    put("advance", driver.advance)
-                }
-            )
+            // Chỉ lưu driver có tên hợp lệ
+            if (!CurrencyUtils.isNullOrBlankOrNullString(driver.name)) {
+                arr.put(
+                    JSONObject().apply {
+                        put("name", driver.name)
+                        put("birthday", CurrencyUtils.safeString(driver.birthday))
+                        put("phone", CurrencyUtils.safeString(driver.phone))
+                        put("hometown", CurrencyUtils.safeString(driver.hometown))
+                        put("debt", driver.debt)
+                        put("advance", driver.advance)
+                    }
+                )
+            }
         }
         sharedPref.edit().putString(PREF_DRIVERS, arr.toString()).apply()
     }
@@ -129,5 +141,20 @@ object DriverStore {
 
     private fun advanceKey(driverName: String): String {
         return PREF_ADVANCES_PREFIX + driverName.lowercase().trim()
+    }
+
+    /**
+     * Dọn dẹp danh sách tài xế, loại bỏ những tài xế có thông tin null hoặc không hợp lệ
+     */
+    fun cleanupDrivers(sharedPref: SharedPreferences) {
+        val drivers = getDrivers(sharedPref)
+        val validDrivers = drivers.filter { driver ->
+            !CurrencyUtils.isNullOrBlankOrNullString(driver.name)
+        }
+        
+        if (validDrivers.size != drivers.size) {
+            Log.i(TAG, "Cleaned up ${drivers.size - validDrivers.size} invalid drivers")
+            saveDrivers(sharedPref, validDrivers)
+        }
     }
 }

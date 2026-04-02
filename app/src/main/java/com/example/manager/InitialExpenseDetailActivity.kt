@@ -142,7 +142,7 @@ class InitialExpenseDetailActivity : AppCompatActivity() {
                         date = trip.date,
                         truckName = trip.truckName,
                         driverName = trip.driverName,
-                        driverName2 = trip.driverName2 ?: "",
+                        driverName2 = CurrencyUtils.safeString(trip.driverName2),
                         amount = trip.initialExpense,
                         currency = trip.initialExpenseCurrency
                     )

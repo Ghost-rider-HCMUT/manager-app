@@ -252,7 +252,7 @@ class AddTripActivity : AppCompatActivity() {
     private fun setupDriverSelector() {
         val drivers = DriverStore.getDrivers(appSharedPref)
             .map { it.name }
-            .filter { it.isNotBlank() }
+            .filter { !CurrencyUtils.isNullOrBlankOrNullString(it) }
             .distinct()
             .sorted()
 
@@ -289,7 +289,7 @@ class AddTripActivity : AppCompatActivity() {
     private fun setupDriverSelector2() {
         val drivers = DriverStore.getDrivers(appSharedPref)
             .map { it.name }
-            .filter { it.isNotBlank() }
+            .filter { !CurrencyUtils.isNullOrBlankOrNullString(it) }
             .distinct()
             .sorted()
 
@@ -414,7 +414,7 @@ class AddTripActivity : AppCompatActivity() {
                 selectedCalendar.timeInMillis = trip.date
                 updateDateLabel()
                 etDriver.setText(trip.driverName, false)
-                if (!trip.driverName2.isNullOrBlank()) {
+                if (!CurrencyUtils.isNullOrBlankOrNullString(trip.driverName2)) {
                     etDriver2.setText(trip.driverName2, false)
                 }
                 etRoute.setText(trip.route)

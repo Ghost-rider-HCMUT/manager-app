@@ -42,8 +42,8 @@ class DriverAdapter(
 
         fun bind(driver: Driver) {
             tvName.text = driver.name
-            val phone = if (driver.phone.isBlank()) "Chưa có SĐT" else driver.phone
-            val hometown = if (driver.hometown.isBlank()) "Chưa có quê quán" else driver.hometown
+            val phone = CurrencyUtils.safeString(driver.phone).ifBlank { "Chưa có SĐT" }
+            val hometown = CurrencyUtils.safeString(driver.hometown).ifBlank { "Chưa có quê quán" }
             tvMeta.text = "$phone • $hometown"
 
             itemView.setOnClickListener { onClick(driver) }

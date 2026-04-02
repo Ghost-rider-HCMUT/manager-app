@@ -87,7 +87,7 @@ object PriceLookup {
      */
     fun resolvePerDriverFee(trip: Trip, sharedPref: SharedPreferences): Double {
         val totalFee = resolveDriverFee(trip, sharedPref)
-        val hasDriver2 = !trip.driverName2.isNullOrBlank()
+        val hasDriver2 = !CurrencyUtils.isNullOrBlankOrNullString(trip.driverName2)
         return if (hasDriver2) {
             totalFee / 2.0
         } else {
