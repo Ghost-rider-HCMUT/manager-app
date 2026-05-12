@@ -61,6 +61,12 @@ class AddTripActivity : AppCompatActivity() {
     private var targetMonth: Int? = null
     private var targetYear: Int? = null
     private lateinit var appSharedPref: android.content.SharedPreferences
+    
+    // Computed properties for current month/year context
+    private val selectedMonth: Int
+        get() = targetMonth ?: (selectedCalendar.get(Calendar.MONTH) + 1)
+    private val selectedYear: Int
+        get() = targetYear ?: selectedCalendar.get(Calendar.YEAR)
 
     companion object {
         private const val PREF_ROUTE_FEE_DATA = "PRICE_DATA_JSON"
@@ -159,8 +165,16 @@ class AddTripActivity : AppCompatActivity() {
     }
 
     private fun setupRouteSelector() {
-        val routeFees = PriceLookup.loadAllRoutes(appSharedPref)
-        val options = (routeFees.map { it.name } + OTHER_ROUTE_OPTION).distinct()
+        // Load routes từ cả global và monthly pricing cho tháng hiện tại
+        val globalRoutes = PriceLookup.loadAllRoutes(appSharedPref)
+        val monthlyRoutes = MonthlyPriceLookup.loadRoutesForMonth(appSharedPref, selectedMonth, selectedYear)
+        
+        // Combine và loại bỏ duplicate, ưu tiên monthly routes
+        val allRouteNames = mutableSetOf<String>()
+        monthlyRoutes.forEach { allRouteNames.add(it.name) }
+        globalRoutes.forEach { allRouteNames.add(it.name) }
+        
+        val options = (allRouteNames.toList() + OTHER_ROUTE_OPTION).distinct()
 
         val adapter = ArrayAdapter(this, R.layout.item_driver_dropdown, options)
         etRoute.setAdapter(adapter)
@@ -327,7 +341,14 @@ class AddTripActivity : AppCompatActivity() {
         val currentRoute = etRoute.text.toString().trim()
         if (currentRoute.isEmpty()) return
 
-        val pricing = PriceLookup.loadAllRoutes(appSharedPref).firstOrNull { it.name == currentRoute } ?: return
+        // Ưu tiên tìm trong monthly pricing trước
+        val monthlyPricing = MonthlyPriceLookup.findRouteForMonth(currentRoute, appSharedPref, selectedMonth, selectedYear)
+        val globalPricing = PriceLookup.loadAllRoutes(appSharedPref).firstOrNull { it.name == currentRoute }
+        
+        val pricing = monthlyPricing ?: globalPricing?.let { 
+            // Convert global pricing to monthly pricing format
+            MonthlyPriceLookup.RoutePricing(it.name, it.driverFee, it.income)
+        } ?: return
 
         // MỖI CHUYẾN LUÔN TRẢ 2 PHẦN TIỀN TÀI XẾ (BẤT KỂ 1 HAY 2 TÀI)
         val finalFee = pricing.driverFee * 2

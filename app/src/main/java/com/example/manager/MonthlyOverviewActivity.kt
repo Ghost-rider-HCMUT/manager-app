@@ -155,7 +155,7 @@ class MonthlyOverviewActivity : AppCompatActivity() {
                 val trips = AppDatabase.getDatabase(this@MonthlyOverviewActivity)
                     .tripDao().getTripsByMonth(truckName, month, year)
                 val additionalExpenses = AppDatabase.getDatabase(this@MonthlyOverviewActivity)
-                    .additionalExpenseDao().getByTruckAndMonth(truckName, month, year)
+                    .additionalExpenseDao().getByTruckAndDebtMonth(truckName, month, year)
 
                 withContext(Dispatchers.Main) {
                     adapter.updateData(trips)
@@ -188,7 +188,7 @@ class MonthlyOverviewActivity : AppCompatActivity() {
         }
 
         val additionalExpenseVnd = additionalExpenses.sumOf {
-            CurrencyUtils.convertToVnd(it.amount, it.currency, appSharedPref)
+            CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, appSharedPref, it.debtMonth ?: (selectedCalendar.get(Calendar.MONTH) + 1), it.debtYear ?: selectedCalendar.get(Calendar.YEAR))
         }
         totalExpense += additionalExpenseVnd
         netAmount -= additionalExpenseVnd

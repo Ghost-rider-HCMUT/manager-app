@@ -12,5 +12,7 @@ data class AdditionalExpense(
     val reason: String,
     val currency: String = "VND",
     val month: Int,
-    val year: Int
+    val year: Int,
+    val debtMonth: Int = month, // Tháng đóng nợ (mặc định = tháng hiện tại)
+    val debtYear: Int = year    // Năm đóng nợ (mặc định = năm hiện tại)
 )

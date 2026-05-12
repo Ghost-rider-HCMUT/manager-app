@@ -24,6 +24,7 @@ import com.example.manager.data.AdditionalExpense
 import com.example.manager.data.AppDatabase
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,9 +57,6 @@ class AdditionalExpenseActivity : AppCompatActivity() {
     private lateinit var expenseAdapter: AdditionalExpenseAdapter
 
     private var currentItems: List<AdditionalExpense> = emptyList()
-    private val moneyFormatter = DecimalFormat("#,###", DecimalFormatSymbols(Locale.getDefault()).apply {
-        groupingSeparator = ' '
-    })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -162,9 +160,10 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val dao = AppDatabase.getDatabase(this@AdditionalExpenseActivity).additionalExpenseDao()
-                val items = dao.getByMonth(selectedMonth, selectedYear)
+                // Load expenses theo debtMonth/debtYear thay vì month/year
+                val items = dao.getByDebtMonth(selectedMonth, selectedYear)
                 val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
-                val totalVnd = items.sumOf { CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref) }
+                val totalVnd = items.sumOf { CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, sharedPref, selectedMonth, selectedYear) }
 
                 withContext(Dispatchers.Main) {
                     currentItems = items
@@ -196,18 +195,52 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         val etTruck = dialogView.findViewById<TextInputEditText>(R.id.etAdditionalExpenseTruck)
         val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etAdditionalExpenseAmount)
         val etReason = dialogView.findViewById<TextInputEditText>(R.id.etAdditionalExpenseReason)
+        val etDebtMonth = dialogView.findViewById<MaterialAutoCompleteTextView>(R.id.etDebtMonth)
 
         val formCalendar = Calendar.getInstance()
+        
+        // Setup dropdown tháng đóng nợ - CHỈ cho chọn tháng đang được trỏ
+        val currentMonthText = MonthContext.format(selectedMonth, selectedYear)
+        val monthOptions = mutableListOf(currentMonthText)
+        val monthValues = mutableListOf(Pair(selectedMonth, selectedYear))
+        
+        val monthAdapter = ArrayAdapter(this, R.layout.item_currency_dropdown, monthOptions)
+        etDebtMonth.setAdapter(monthAdapter)
+        
+        // Mặc định và bắt buộc chọn tháng hiện tại đang xem
+        etDebtMonth.setText(currentMonthText, false)
+        etDebtMonth.setOnClickListener { etDebtMonth.showDropDown() }
+        
         if (expense != null) {
             formCalendar.timeInMillis = expense.date
             etDate.setText(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(expense.date)))
             etTruck.setText(expense.truckName)
             etTruck.setTextColor(getColor(R.color.primary_gold))
-            etAmount.setText(if (expense.amount <= 0.0) "" else moneyFormatter.format(expense.amount.toLong()))
+            etAmount.setText(if (expense.amount <= 0.0) "" else CurrencyUtils.formatAmount(expense.amount))
             etReason.setText(expense.reason)
+            
+            // Khi edit: Hiển thị tháng đóng nợ cũ nhưng cảnh báo nếu khác tháng hiện tại
+            val expenseDebtMonth = MonthContext.format(expense.debtMonth, expense.debtYear)
+            if (expense.debtMonth != selectedMonth || expense.debtYear != selectedYear) {
+                // Nếu expense cũ đóng cho tháng khác, thêm vào dropdown để hiển thị
+                val expandedOptions = listOf(expenseDebtMonth, currentMonthText).distinct()
+                val expandedValues = listOf(
+                    Pair(expense.debtMonth, expense.debtYear),
+                    Pair(selectedMonth, selectedYear)
+                ).distinct()
+                
+                val expandedAdapter = ArrayAdapter(this, R.layout.item_currency_dropdown, expandedOptions)
+                etDebtMonth.setAdapter(expandedAdapter)
+                
+                // Update monthOptions và monthValues cho validation
+                monthOptions.clear()
+                monthOptions.addAll(expandedOptions)
+                monthValues.clear()
+                monthValues.addAll(expandedValues)
+            }
+            etDebtMonth.setText(expenseDebtMonth, false)
         } else {
-            formCalendar.set(Calendar.MONTH, selectedMonth - 1)
-            formCalendar.set(Calendar.YEAR, selectedYear)
+            // Mặc định ngày đóng là hôm nay
             etDate.setText(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(formCalendar.time))
             etTruck.setTextColor(getColor(R.color.white))
         }
@@ -241,6 +274,7 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         etDate.setOnClickListener {
             DatePickerDialog(
                 this,
+                R.style.CustomDatePickerDialog,
                 { _, year, month, dayOfMonth ->
                     formCalendar.set(Calendar.YEAR, year)
                     formCalendar.set(Calendar.MONTH, month)
@@ -250,71 +284,112 @@ class AdditionalExpenseActivity : AppCompatActivity() {
                 formCalendar.get(Calendar.YEAR),
                 formCalendar.get(Calendar.MONTH),
                 formCalendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            ).apply {
+                show()
+                // Apply colors to buttons
+                getButton(DatePickerDialog.BUTTON_POSITIVE)?.setTextColor(getColor(R.color.income_green))
+                getButton(DatePickerDialog.BUTTON_NEGATIVE)?.setTextColor(getColor(R.color.expense_red))
+            }
         }
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(if (expense == null) "Thêm chi phí phát sinh" else "Sửa chi phí phát sinh")
             .setView(dialogView)
-            .setPositiveButton("LƯU") { _, _ ->
-                val truckName = etTruck.text?.toString()?.trim().orEmpty()
-                val amountDigits = etAmount.text?.toString()?.replace(Regex("[^\\d]"), "").orEmpty()
-                val amount = amountDigits.toDoubleOrNull() ?: 0.0
-                val reason = etReason.text?.toString()?.trim().orEmpty()
-
-                if (truckName.isBlank()) {
-                    Toast.makeText(this, "Vui lòng chọn xe", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (truckOptions.isNotEmpty() && !truckOptions.contains(truckName)) {
-                    Toast.makeText(this, "Xe phải chọn từ danh sách đã thiết lập", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (amount <= 0.0) {
-                    Toast.makeText(this, "Chi phí phải lớn hơn 0", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (reason.isBlank()) {
-                    Toast.makeText(this, "Vui lòng nhập lý do", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val expenseMonth = formCalendar.get(Calendar.MONTH) + 1
-                val expenseYear = formCalendar.get(Calendar.YEAR)
-                if (expenseMonth != selectedMonth || expenseYear != selectedYear) {
-                    Toast.makeText(
-                        this,
-                        "Bạn đang ở tháng ${MonthContext.format(selectedMonth, selectedYear)}. Vui lòng chọn đúng tháng.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@setPositiveButton
-                }
-
-                val model = AdditionalExpense(
-                    id = expense?.id ?: 0,
-                    date = formCalendar.timeInMillis,
-                    truckName = truckName,
-                    amount = amount,
-                    reason = reason,
-                    currency = "VND",
-                    month = expenseMonth,
-                    year = expenseYear
-                )
-
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val dao = AppDatabase.getDatabase(this@AdditionalExpenseActivity).additionalExpenseDao()
-                    if (expense == null) {
-                        dao.insert(model)
-                    } else {
-                        dao.update(model)
-                    }
-                    withContext(Dispatchers.Main) { loadExpenseData() }
-                }
-            }
+            .setPositiveButton("LƯU", null) // Set null để tự xử lý
             .setNegativeButton("HỦY", null)
             .create()
 
         dialog.show()
         DialogColorizer.apply(dialog, this)
+        
+        // Tự xử lý nút LƯU để không đóng dialog khi validate fail
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val truckName = etTruck.text?.toString()?.trim().orEmpty()
+            val amount = CurrencyUtils.parseAmountInput(etAmount.text?.toString().orEmpty())
+            val reason = etReason.text?.toString()?.trim().orEmpty()
+            val selectedDebtMonthText = etDebtMonth.text?.toString()?.trim().orEmpty()
+
+            // Validate và hiển thị lỗi mà không đóng dialog
+            if (truckName.isBlank()) {
+                Toast.makeText(this, "Vui lòng chọn xe", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (truckOptions.isNotEmpty() && !truckOptions.contains(truckName)) {
+                Toast.makeText(this, "Xe phải chọn từ danh sách đã thiết lập", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (amount <= 0.0) {
+                Toast.makeText(this, "Chi phí phải lớn hơn 0", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (reason.isBlank()) {
+                Toast.makeText(this, "Vui lòng nhập lý do", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (selectedDebtMonthText.isBlank()) {
+                Toast.makeText(this, "Vui lòng chọn đóng cho tháng nào", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // Parse tháng đóng nợ từ dropdown
+            val selectedDebtMonthIndex = monthOptions.indexOf(selectedDebtMonthText)
+            if (selectedDebtMonthIndex == -1) {
+                Toast.makeText(this, "Tháng đóng nợ không hợp lệ", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val (debtMonth, debtYear) = monthValues[selectedDebtMonthIndex]
+            
+            // Validate: Khi tạo mới, chỉ cho phép đóng cho tháng đang được trỏ
+            // Khi edit, cho phép giữ tháng cũ hoặc chuyển sang tháng hiện tại
+            if (expense == null) {
+                // Tạo mới: Bắt buộc phải là tháng hiện tại
+                if (debtMonth != selectedMonth || debtYear != selectedYear) {
+                    Toast.makeText(this, "Chỉ được đóng cho tháng ${MonthContext.format(selectedMonth, selectedYear)} đang được chọn", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+            } else {
+                // Edit: Cho phép giữ tháng cũ hoặc chuyển sang tháng hiện tại
+                val isOriginalMonth = (debtMonth == expense.debtMonth && debtYear == expense.debtYear)
+                val isCurrentMonth = (debtMonth == selectedMonth && debtYear == selectedYear)
+                
+                if (!isOriginalMonth && !isCurrentMonth) {
+                    Toast.makeText(this, "Chỉ được giữ nguyên hoặc chuyển sang tháng ${MonthContext.format(selectedMonth, selectedYear)}", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+            }
+
+            // Ngày đóng và tháng đóng nợ là 2 khái niệm khác nhau
+            val paymentDate = formCalendar.timeInMillis // Ngày thực tế đóng tiền
+            val paymentMonth = formCalendar.get(Calendar.MONTH) + 1 // Tháng thực tế đóng tiền
+            val paymentYear = formCalendar.get(Calendar.YEAR) // Năm thực tế đóng tiền
+
+            val model = AdditionalExpense(
+                id = expense?.id ?: 0,
+                date = paymentDate, // Ngày thực tế đóng
+                truckName = truckName,
+                amount = amount,
+                reason = reason,
+                currency = "VND",
+                month = paymentMonth, // Tháng thực tế đóng (để báo cáo)
+                year = paymentYear, // Năm thực tế đóng (để báo cáo)
+                debtMonth = debtMonth, // Tháng bị trừ nợ (để tính toán)
+                debtYear = debtYear // Năm bị trừ nợ (để tính toán)
+            )
+
+            // Nếu validate thành công, lưu và đóng dialog
+            lifecycleScope.launch(Dispatchers.IO) {
+                val dao = AppDatabase.getDatabase(this@AdditionalExpenseActivity).additionalExpenseDao()
+                if (expense == null) {
+                    dao.insert(model)
+                } else {
+                    dao.update(model)
+                }
+                withContext(Dispatchers.Main) { 
+                    loadExpenseData()
+                    dialog.dismiss() // Chỉ đóng dialog khi thành công
+                }
+            }
+        }
     }
 
     // applyAmountFormatWatcher moved to CurrencyUtils.applyAmountFormatWatcher()
@@ -420,7 +495,7 @@ class AdditionalExpenseActivity : AppCompatActivity() {
         val formatter = NumberFormat.getInstance(Locale("vi", "VN"))
         val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
 
-        val totalExpenseVnd = items.sumOf { CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref) }
+        val totalExpenseVnd = items.sumOf { CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, sharedPref, selectedMonth, selectedYear) }
         val sortedItems = items.sortedBy { it.date }
 
         val columns = listOf("Ngày", "Xe", "Lý do", "Chi phí")

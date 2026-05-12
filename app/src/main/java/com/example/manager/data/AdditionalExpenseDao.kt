@@ -15,8 +15,14 @@ interface AdditionalExpenseDao {
     @Query("SELECT * FROM additional_expenses WHERE month = :month AND year = :year ORDER BY date ASC, id ASC")
     suspend fun getByMonth(month: Int, year: Int): List<AdditionalExpense>
 
+    @Query("SELECT * FROM additional_expenses WHERE debtMonth = :debtMonth AND debtYear = :debtYear ORDER BY date ASC, id ASC")
+    suspend fun getByDebtMonth(debtMonth: Int, debtYear: Int): List<AdditionalExpense>
+
     @Query("SELECT * FROM additional_expenses WHERE truckName = :truckName AND month = :month AND year = :year ORDER BY date ASC, id ASC")
     suspend fun getByTruckAndMonth(truckName: String, month: Int, year: Int): List<AdditionalExpense>
+
+    @Query("SELECT * FROM additional_expenses WHERE truckName = :truckName AND debtMonth = :debtMonth AND debtYear = :debtYear ORDER BY date ASC, id ASC")
+    suspend fun getByTruckAndDebtMonth(truckName: String, debtMonth: Int, debtYear: Int): List<AdditionalExpense>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(expense: AdditionalExpense): Long

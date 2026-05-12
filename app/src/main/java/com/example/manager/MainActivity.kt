@@ -123,7 +123,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialCardView>(R.id.cardPriceSettings).setOnClickListener {
-            startActivity(Intent(this, PriceManagementActivity::class.java))
+            startActivity(Intent(this, MonthlyPriceManagementActivity::class.java).apply {
+                putExtra(MonthlyPriceManagementActivity.EXTRA_TARGET_MONTH, selectedCalendar.get(Calendar.MONTH) + 1)
+                putExtra(MonthlyPriceManagementActivity.EXTRA_TARGET_YEAR, selectedCalendar.get(Calendar.YEAR))
+            })
         }
 
         findViewById<MaterialCardView>(R.id.cardDriverSettings).setOnClickListener {
@@ -239,7 +242,7 @@ class MainActivity : AppCompatActivity() {
                 val db = AppDatabase.getDatabase(this@MainActivity)
                 val trips = db.tripDao().getAllTrips()
                 val monthTrips = trips.filter { it.month == month && it.year == year }
-                val monthAdditionalExpenses = db.additionalExpenseDao().getByMonth(month, year)
+                val monthAdditionalExpenses = db.additionalExpenseDao().getByDebtMonth(month, year)
 
                 val totalIncomeVnd = monthTrips.sumOf { trip ->
                     PriceLookup.resolveIncomeVnd(trip, sharedPref)
@@ -247,7 +250,7 @@ class MainActivity : AppCompatActivity() {
                 val totalExpenseVnd = monthTrips.sumOf { trip ->
                     PriceLookup.resolveTotalCostVnd(trip, sharedPref)
                 } + monthAdditionalExpenses.sumOf {
-                    CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
+                    CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, sharedPref, it.debtMonth ?: selectedCalendar.get(Calendar.MONTH) + 1, it.debtYear ?: selectedCalendar.get(Calendar.YEAR))
                 }
                 val totalProfitVnd = totalIncomeVnd - totalExpenseVnd
 

@@ -38,7 +38,11 @@ class AdditionalExpenseAdapter(
 
         holder.tvDate.text = dateFormat.format(Date(item.date))
         holder.tvTruck.text = "Xe: ${item.truckName}"
-        holder.tvReason.text = "Lý do: ${item.reason}"
+        
+        // Hiển thị cả lý do và tháng đóng nợ
+        val debtMonthText = MonthContext.format(item.debtMonth, item.debtYear)
+        holder.tvReason.text = "${item.reason}\n(Đóng cho: $debtMonthText)"
+        
         holder.tvAmount.text = CurrencyUtils.formatAmount(item.amount)
 
         holder.ivEdit.setOnClickListener { onEdit(item) }

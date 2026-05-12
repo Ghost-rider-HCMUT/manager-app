@@ -56,10 +56,10 @@ class TripAdapter(
             tvRevenue.text = "Thu về: ${CurrencyUtils.formatAmount(resolvedIncome)} ${trip.incomeCurrency}"
 
             val totalCostVnd =
-                CurrencyUtils.convertToVnd(resolvedDriverFee, trip.driverFeeCurrency, appSharedPref) +
-                CurrencyUtils.convertToVnd(trip.fuelCost, trip.fuelCurrency, appSharedPref) +
-                CurrencyUtils.convertToVnd(trip.repairCost, trip.repairCurrency, appSharedPref) +
-                CurrencyUtils.convertToVnd(trip.otherCost, trip.otherCurrency, appSharedPref)
+                CurrencyUtils.convertToVndWithMonthlyRate(resolvedDriverFee, trip.driverFeeCurrency, appSharedPref, trip.month, trip.year) +
+                CurrencyUtils.convertToVndWithMonthlyRate(trip.fuelCost, trip.fuelCurrency, appSharedPref, trip.month, trip.year) +
+                CurrencyUtils.convertToVndWithMonthlyRate(trip.repairCost, trip.repairCurrency, appSharedPref, trip.month, trip.year) +
+                CurrencyUtils.convertToVndWithMonthlyRate(trip.otherCost, trip.otherCurrency, appSharedPref, trip.month, trip.year)
             tvExpense.text = "Tổng chi: ${CurrencyUtils.formatAmount(totalCostVnd)} VND"
 
             val driverFee = "TX: ${CurrencyUtils.formatAmount(resolvedDriverFee)} ${trip.driverFeeCurrency}"

@@ -189,7 +189,7 @@ class TruckDetailActivity : AppCompatActivity() {
                 val sharedPref = getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)
                 val db = AppDatabase.getDatabase(this@TruckDetailActivity)
                 val trips = db.tripDao().getTripsByMonth(truckName, month, year)
-                val additionalExpenses = db.additionalExpenseDao().getByTruckAndMonth(truckName, month, year)
+                val additionalExpenses = db.additionalExpenseDao().getByTruckAndDebtMonth(truckName, month, year)
 
                 // Check if activity is still alive before updating UI
                 if (isFinishing || isDestroyed) {
@@ -202,7 +202,7 @@ class TruckDetailActivity : AppCompatActivity() {
                 val totalCostVnd = trips.sumOf { trip ->
                     PriceLookup.resolveTotalCostVnd(trip, sharedPref)
                 } + additionalExpenses.sumOf { expense ->
-                    CurrencyUtils.convertToVnd(expense.amount, expense.currency, sharedPref)
+                    CurrencyUtils.convertToVndWithMonthlyRate(expense.amount, expense.currency, sharedPref, expense.debtMonth ?: (selectedCalendar.get(Calendar.MONTH) + 1), expense.debtYear ?: selectedCalendar.get(Calendar.YEAR))
                 }
                 val totalProfitVnd = totalIncomeVnd - totalCostVnd
 
@@ -295,7 +295,7 @@ class TruckDetailActivity : AppCompatActivity() {
                 val additionalExpenseVnd = AppDatabase.getDatabase(this@TruckDetailActivity)
                     .additionalExpenseDao()
                     .getByTruckAndMonth(month = month, year = year, truckName = truckName)
-                    .sumOf { CurrencyUtils.convertToVnd(it.amount, it.currency, getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE)) }
+                    .sumOf { CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, getSharedPreferences(CurrencyUtils.PREFS_NAME, Context.MODE_PRIVATE), month, year) }
 
                 buildTripsPdf(file, trips, additionalExpenseVnd)
 
@@ -388,16 +388,16 @@ class TruckDetailActivity : AppCompatActivity() {
             PriceLookup.resolveDriverFeeVnd(it, sharedPref)
         }
         val totalInitialExpense = sortedTrips.sumOf {
-            CurrencyUtils.convertToVnd(it.initialExpense, it.initialExpenseCurrency, sharedPref)
+            CurrencyUtils.convertToVndWithMonthlyRate(it.initialExpense, it.initialExpenseCurrency, sharedPref, it.month, it.year)
         }
         val totalFuel = sortedTrips.sumOf {
-            CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref)
+            CurrencyUtils.convertToVndWithMonthlyRate(it.fuelCost, it.fuelCurrency, sharedPref, it.month, it.year)
         }
         val totalRepair = sortedTrips.sumOf {
-            CurrencyUtils.convertToVnd(it.repairCost, it.repairCurrency, sharedPref)
+            CurrencyUtils.convertToVndWithMonthlyRate(it.repairCost, it.repairCurrency, sharedPref, it.month, it.year)
         }
         val totalOther = sortedTrips.sumOf {
-            CurrencyUtils.convertToVnd(it.otherCost, it.otherCurrency, sharedPref)
+            CurrencyUtils.convertToVndWithMonthlyRate(it.otherCost, it.otherCurrency, sharedPref, it.month, it.year)
         }
         val totalCost = sortedTrips.sumOf {
             PriceLookup.resolveTotalCostVnd(it, sharedPref)
@@ -478,10 +478,10 @@ class TruckDetailActivity : AppCompatActivity() {
 
                 val incomeVnd = PriceLookup.resolveIncomeVnd(trip, sharedPref)
                 val driverFeeVnd = PriceLookup.resolveDriverFeeVnd(trip, sharedPref)
-                val initialExpenseVnd = CurrencyUtils.convertToVnd(trip.initialExpense, trip.initialExpenseCurrency, sharedPref)
-                val fuelVnd = CurrencyUtils.convertToVnd(trip.fuelCost, trip.fuelCurrency, sharedPref)
-                val repairVnd = CurrencyUtils.convertToVnd(trip.repairCost, trip.repairCurrency, sharedPref)
-                val otherVnd = CurrencyUtils.convertToVnd(trip.otherCost, trip.otherCurrency, sharedPref)
+                val initialExpenseVnd = CurrencyUtils.convertToVndWithMonthlyRate(trip.initialExpense, trip.initialExpenseCurrency, sharedPref, trip.month, trip.year)
+                val fuelVnd = CurrencyUtils.convertToVndWithMonthlyRate(trip.fuelCost, trip.fuelCurrency, sharedPref, trip.month, trip.year)
+                val repairVnd = CurrencyUtils.convertToVndWithMonthlyRate(trip.repairCost, trip.repairCurrency, sharedPref, trip.month, trip.year)
+                val otherVnd = CurrencyUtils.convertToVndWithMonthlyRate(trip.otherCost, trip.otherCurrency, sharedPref, trip.month, trip.year)
                 val costVnd = driverFeeVnd + fuelVnd + repairVnd + otherVnd
 
                 val values = listOf(

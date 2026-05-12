@@ -137,7 +137,20 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3 tabs -->
+            <!-- Button PDF riêng -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTabExportPdf"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="📄 XUẤT BÁO CÁO PDF"
+                app:strokeColor="@color/primary_gold"
+                android:textColor="@color/primary_gold"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- 2 tabs còn lại -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -145,28 +158,16 @@
                 android:layout_marginBottom="16dp">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTabExportPdf"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:text="📄 PDF"
-                    app:strokeColor="@color/primary_gold"
-                    android:textColor="@color/primary_gold"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTabHistory"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginHorizontal="4dp"
-                    android:text="⛽ Lịch sử"
+                    android:layout_marginEnd="8dp"
+                    android:text="⛽ LỊCH SỬ"
                     app:strokeColor="@color/primary_gold"
                     android:textColor="@color/primary_gold"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTabPayments"
@@ -174,68 +175,11 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:text="💰 Đã đóng"
+                    android:layout_marginStart="8dp"
+                    android:text="💰 ĐÃ ĐÓNG"
                     app:strokeColor="@color/primary_gold"
                     android:textColor="@color/primary_gold"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <!-- Tab: Xuất PDF -->
-            <LinearLayout
-                android:id="@+id/tabExportPdf"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="@color/dark_surface"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/accent_blue"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Xuất báo cáo PDF cho đại lý này bao gồm:"
-                            android:textColor="@color/white"
-                            android:textSize="14sp"
-                            android:layout_marginBottom="8dp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="• Tổng quan: tổng tiền, đã trả, dư nợ\n• Lịch sử đổ xăng đầy đủ\n• Danh sách khoản đã đóng"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp"
-                            android:lineSpacingExtra="4dp"
-                            android:layout_marginBottom="12dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnExportReport"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:text="XUẤT VÀ CHIA SẺ PDF"
-                            android:textColor="@color/dark_bg"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/primary_gold"
-                            app:cornerRadius="12dp"
-                            app:icon="@android:drawable/ic_menu_share"
-                            app:iconTint="@color/dark_bg"
-                            app:iconGravity="textStart" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <!-- Tab: Lịch sử đổ -->

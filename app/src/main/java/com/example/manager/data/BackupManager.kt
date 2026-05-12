@@ -14,12 +14,14 @@ object BackupManager {
     data class ExportStats(
         val tripCount: Int,
         val additionalExpenseCount: Int,
+        val agentPaymentCount: Int,
         val prefCount: Int
     )
 
     data class ImportStats(
         val tripCount: Int,
         val additionalExpenseCount: Int,
+        val agentPaymentCount: Int,
         val prefCount: Int
     )
 
@@ -27,6 +29,7 @@ object BackupManager {
         val db = AppDatabase.getDatabase(context)
         if (db.tripDao().getAllTrips().isNotEmpty()) return true
         if (db.additionalExpenseDao().getAll().isNotEmpty()) return true
+        if (db.agentPaymentDao().getAllPayments().isNotEmpty()) return true
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val trucks = prefs.getStringSet("TRUCK_LIST", emptySet()) ?: emptySet()
@@ -45,6 +48,7 @@ object BackupManager {
         val db = AppDatabase.getDatabase(context)
         val trips = db.tripDao().getAllTrips()
         val additionalExpenses = db.additionalExpenseDao().getAll()
+        val agentPayments = db.agentPaymentDao().getAllPayments()
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val prefMap = prefs.all
 
@@ -91,6 +95,21 @@ object BackupManager {
                         put("currency", expense.currency)
                         put("month", expense.month)
                         put("year", expense.year)
+                        put("debtMonth", expense.debtMonth)
+                        put("debtYear", expense.debtYear)
+                    })
+                }
+            })
+            put("agentPayments", JSONArray().apply {
+                agentPayments.forEach { payment ->
+                    put(JSONObject().apply {
+                        put("id", payment.id)
+                        put("agentName", payment.agentName)
+                        put("date", payment.date)
+                        put("amount", payment.amount)
+                        put("note", payment.note)
+                        put("debtMonth", payment.debtMonth)
+                        put("debtYear", payment.debtYear)
                     })
                 }
             })
@@ -124,6 +143,7 @@ object BackupManager {
         return ExportStats(
             tripCount = trips.size,
             additionalExpenseCount = additionalExpenses.size,
+            agentPaymentCount = agentPayments.size,
             prefCount = prefMap.size
         )
     }
@@ -142,15 +162,18 @@ object BackupManager {
 
         val tripsArray = root.optJSONArray("trips") ?: JSONArray()
         val additionalArray = root.optJSONArray("additionalExpenses") ?: JSONArray()
+        val agentPaymentsArray = root.optJSONArray("agentPayments") ?: JSONArray()
         val prefsArray = root.optJSONArray("preferences") ?: JSONArray()
 
         val db = AppDatabase.getDatabase(context)
         val tripDao = db.tripDao()
         val additionalDao = db.additionalExpenseDao()
+        val agentPaymentDao = db.agentPaymentDao()
 
         if (overwriteExisting) {
             tripDao.deleteAllTrips()
             additionalDao.deleteAll()
+            agentPaymentDao.deleteAllPayments()
         }
 
         for (i in 0 until tripsArray.length()) {
@@ -194,7 +217,24 @@ object BackupManager {
                     reason = item.optString("reason", ""),
                     currency = item.optString("currency", "VND"),
                     month = item.optInt("month", 1),
-                    year = item.optInt("year", 1970)
+                    year = item.optInt("year", 1970),
+                    debtMonth = item.optInt("debtMonth", item.optInt("month", 1)),
+                    debtYear = item.optInt("debtYear", item.optInt("year", 1970))
+                )
+            )
+        }
+
+        for (i in 0 until agentPaymentsArray.length()) {
+            val item = agentPaymentsArray.getJSONObject(i)
+            agentPaymentDao.insertPayment(
+                AgentPayment(
+                    id = if (overwriteExisting) 0 else item.optInt("id", 0),
+                    agentName = item.optString("agentName", ""),
+                    date = item.optLong("date", System.currentTimeMillis()),
+                    amount = item.optDouble("amount", 0.0),
+                    note = item.optString("note", ""),
+                    debtMonth = item.optInt("debtMonth", 1),
+                    debtYear = item.optInt("debtYear", 2024)
                 )
             )
         }
@@ -244,6 +284,7 @@ object BackupManager {
         return ImportStats(
             tripCount = tripsArray.length(),
             additionalExpenseCount = additionalArray.length(),
+            agentPaymentCount = agentPaymentsArray.length(),
             prefCount = prefsArray.length()
         )
     }

@@ -4,19 +4,20 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="16dp">
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="16dp"
         android:hint="Ngày"
         app:boxBackgroundMode="outline"
         app:boxStrokeColor="@color/primary_gold"
         app:endIconMode="custom"
         app:endIconDrawable="@android:drawable/ic_menu_today"
         app:endIconTint="@color/primary_gold"
-        app:hintTextColor="@color/text_secondary">
+        app:hintTextColor="@color/text_secondary"
+        app:boxBackgroundColor="#1A1A1A">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etAdditionalExpenseDate"
@@ -26,20 +27,22 @@
             android:clickable="true"
             android:textColor="@color/white"
             android:textColorHint="@color/text_secondary"
-            android:inputType="none" />
+            android:inputType="none"
+            android:padding="12dp" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="16dp"
         android:hint="Xe"
         app:boxBackgroundMode="outline"
         app:boxStrokeColor="@color/primary_gold"
         app:endIconMode="custom"
         app:endIconDrawable="@android:drawable/arrow_down_float"
         app:endIconTint="@color/primary_gold"
-        app:hintTextColor="@color/text_secondary">
+        app:hintTextColor="@color/text_secondary"
+        app:boxBackgroundColor="#1A1A1A">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etAdditionalExpenseTruck"
@@ -49,17 +52,19 @@
             android:clickable="true"
             android:textColor="@color/white"
             android:textColorHint="@color/text_secondary"
-            android:inputType="none" />
+            android:inputType="none"
+            android:padding="12dp" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="16dp"
         android:hint="Chi phí"
         app:boxBackgroundMode="outline"
         app:boxStrokeColor="@color/primary_gold"
-        app:hintTextColor="@color/text_secondary">
+        app:hintTextColor="@color/text_secondary"
+        app:boxBackgroundColor="#1A1A1A">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etAdditionalExpenseAmount"
@@ -67,16 +72,19 @@
             android:layout_height="wrap_content"
             android:textColor="@color/white"
             android:textColorHint="@color/text_secondary"
-            android:inputType="numberDecimal" />
+            android:inputType="numberDecimal"
+            android:padding="12dp" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
         android:hint="Lý do"
         app:boxBackgroundMode="outline"
         app:boxStrokeColor="@color/primary_gold"
-        app:hintTextColor="@color/text_secondary">
+        app:hintTextColor="@color/text_secondary"
+        app:boxBackgroundColor="#1A1A1A">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etAdditionalExpenseReason"
@@ -87,7 +95,31 @@
             android:gravity="top|start"
             android:textColor="@color/white"
             android:textColorHint="@color/text_secondary"
-            android:inputType="textMultiLine|textCapSentences" />
+            android:inputType="textMultiLine|textCapSentences"
+            android:padding="12dp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:hint="Đóng cho tháng nào"
+        app:boxBackgroundMode="outline"
+        app:boxStrokeColor="@color/primary_gold"
+        app:endIconMode="dropdown_menu"
+        app:hintTextColor="@color/text_secondary"
+        app:boxBackgroundColor="#1A1A1A">
+
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/etDebtMonth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="false"
+            android:clickable="true"
+            android:textColor="@color/white"
+            android:textColorHint="@color/text_secondary"
+            android:inputType="none"
+            android:padding="12dp" />
     </com.google.android.material.textfield.TextInputLayout>
 
 </LinearLayout>

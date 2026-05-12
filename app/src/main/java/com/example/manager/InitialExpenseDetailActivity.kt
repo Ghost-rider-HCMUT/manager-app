@@ -134,7 +134,7 @@ class InitialExpenseDetailActivity : AppCompatActivity() {
                     .sortedBy { it.date }
 
                 val totalExpense = filteredTrips.sumOf {
-                    CurrencyUtils.convertToVnd(it.initialExpense, it.initialExpenseCurrency, sharedPref)
+                    CurrencyUtils.convertToVndWithMonthlyRate(it.initialExpense, it.initialExpenseCurrency, sharedPref, it.month, it.year)
                 }
 
                 val displayItems = filteredTrips.map { trip ->

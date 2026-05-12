@@ -20,12 +20,14 @@ class AgentPaymentAdapter(
         private val tvDate: TextView = itemView.findViewById(R.id.tvPaymentDate)
         private val tvAmount: TextView = itemView.findViewById(R.id.tvPaymentAmount)
         private val tvNote: TextView = itemView.findViewById(R.id.tvPaymentNote)
+        private val tvDebtMonth: TextView = itemView.findViewById(R.id.tvPaymentDebtMonth)
         private val btnDelete: android.widget.ImageButton = itemView.findViewById(R.id.btnDeletePayment)
 
         fun bind(payment: AgentPayment) {
             tvDate.text = dateFormat.format(Date(payment.date))
             tvAmount.text = CurrencyUtils.formatAmount(payment.amount)
             tvNote.text = if (payment.note.isBlank()) "(Không có ghi chú)" else payment.note
+            tvDebtMonth.text = "Đóng cho: ${MonthContext.format(payment.debtMonth, payment.debtYear)}"
             btnDelete.setOnClickListener { onDelete(payment) }
         }
     }

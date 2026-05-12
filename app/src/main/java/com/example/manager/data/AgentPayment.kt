@@ -10,5 +10,7 @@ data class AgentPayment(
     val agentName: String,
     val date: Long,
     val amount: Double,
-    val note: String = ""
+    val note: String = "",
+    val debtMonth: Int = 1, // Tháng bị trừ nợ
+    val debtYear: Int = 2024 // Năm bị trừ nợ
 )

@@ -180,7 +180,7 @@ class RevenueReportActivity : AppCompatActivity() {
                     .getAllTripsByMonth(month, year)
                 val additionalExpenses = AppDatabase.getDatabase(this@RevenueReportActivity)
                     .additionalExpenseDao()
-                    .getByMonth(month, year)
+                    .getByDebtMonth(month, year)
 
                 val dayItemsBuilt = buildDayItems(trips)
                 val truckItemsBuilt = buildTruckItems(trips)
@@ -189,7 +189,7 @@ class RevenueReportActivity : AppCompatActivity() {
                     PriceLookup.resolveIncomeVnd(it, appSharedPref)
                 }
                 val totalAdditional = additionalExpenses.sumOf {
-                    CurrencyUtils.convertToVnd(it.amount, it.currency, appSharedPref)
+                    CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, appSharedPref, it.debtMonth ?: (selectedCalendar.get(Calendar.MONTH) + 1), it.debtYear ?: selectedCalendar.get(Calendar.YEAR))
                 }
                 val net = totalIncome - totalAdditional
 
@@ -564,7 +564,7 @@ class RevenueReportActivity : AppCompatActivity() {
                 date = it.date,
                 truckName = it.truckName,
                 reason = it.reason,
-                amount = CurrencyUtils.convertToVnd(it.amount, it.currency, appSharedPref)
+                amount = CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, appSharedPref, it.debtMonth ?: (selectedCalendar.get(Calendar.MONTH) + 1), it.debtYear ?: selectedCalendar.get(Calendar.YEAR))
             )
         }
 

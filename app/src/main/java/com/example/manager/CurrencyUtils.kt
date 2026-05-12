@@ -98,6 +98,20 @@ object CurrencyUtils {
         return roundToUnit(converted)
     }
 
+    /**
+     * Convert tiền tệ về VND, ưu tiên sử dụng tỷ giá theo tháng nếu có
+     */
+    fun convertToVndWithMonthlyRate(amount: Double, currency: String, sharedPref: SharedPreferences, month: Int? = null, year: Int? = null): Double {
+        val converted = if (month != null && year != null) {
+            // Sử dụng tỷ giá theo tháng
+            MonthlyPriceLookup.convertToVndForMonth(amount, currency, sharedPref, month, year)
+        } else {
+            // Fallback: sử dụng tỷ giá global
+            convertToVnd(amount, currency, sharedPref)
+        }
+        return roundToUnit(converted)
+    }
+
     /** Format tỷ giá – 3 chữ số thập phân */
     fun formatRate(rate: Double): String {
         return String.format(Locale.getDefault(), "%.3f", roundRate(rate))
@@ -139,6 +153,48 @@ object CurrencyUtils {
                 isUpdating = false
             }
         })
+    }
+
+    /** TextWatcher cho tỷ giá - chỉ format khi mất focus để tránh block input */
+    fun applyRateFormatWatcher(input: EditText) {
+        input.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                // Chỉ format khi user rời khỏi field
+                val text = input.text?.toString().orEmpty()
+                if (text.isNotEmpty()) {
+                    val parsed = parseRateInput(text)
+                    if (parsed > 0.0) {
+                        input.setText(formatRateWithSpaces(parsed))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Parse input tỷ giá (có thể có dấu cách và dấu thập phân) */
+    fun parseRateInput(raw: String?): Double {
+        val normalized = raw.orEmpty()
+            .replace(" ", "")
+            .replace(",", ".")
+            .trim()
+        return normalized.toDoubleOrNull() ?: 0.0
+    }
+
+    /** Format tỷ giá với dấu cách và 3 chữ số thập phân, bỏ số 0 thừa */
+    fun formatRateWithSpaces(rate: Double): String {
+        val rounded = roundRate(rate)
+        val symbols = DecimalFormatSymbols(Locale.US).apply {
+            groupingSeparator = ' '
+            decimalSeparator = '.'
+        }
+        val format = DecimalFormat("#,##0.000", symbols)
+        val formatted = format.format(rounded)
+        
+        // Bỏ số 0 thừa ở cuối phần thập phân
+        return formatted.replace(Regex("\\.?0+$"), "").let {
+            // Nếu không có phần thập phân nào, đảm bảo có ít nhất 1 chữ số thập phân
+            if (!it.contains('.')) "$it.0" else it
+        }
     }
 
     /** Hash PIN bằng SHA-256 */

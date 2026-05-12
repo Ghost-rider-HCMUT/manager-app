@@ -235,7 +235,7 @@ class DriverDetailActivity : AppCompatActivity() {
                     }
                     // Do not carry legacy global advance into month-scoped report.
                     val totalAdvance = advances.sumOf {
-                        CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
+                        CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, sharedPref, selectedMonth + 1, selectedYear)
                     }
                     val remaining = totalIncome - totalAdvance
 
@@ -483,7 +483,7 @@ class DriverDetailActivity : AppCompatActivity() {
                 }
                 // Export follows month-scoped data only, no legacy carry-over.
                 val totalAdvance = advances.sumOf {
-                    CurrencyUtils.convertToVnd(it.amount, it.currency, sharedPref)
+                    CurrencyUtils.convertToVndWithMonthlyRate(it.amount, it.currency, sharedPref, month, year)
                 }
                 val remaining = totalIncome - totalAdvance
 

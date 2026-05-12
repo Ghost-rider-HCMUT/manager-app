@@ -53,6 +53,11 @@
             android:label="Thiết lập giá" />
 
         <activity
+            android:name=".MonthlyPriceManagementActivity"
+            android:exported="false"
+            android:label="Bảng giá theo tháng" />
+
+        <activity
             android:name=".DriverManagementActivity"
             android:exported="false"
             android:label="Danh sách tài xế"

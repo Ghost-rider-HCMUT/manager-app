@@ -359,7 +359,7 @@ class FuelManagementActivity : AppCompatActivity() {
 
         // Tổng quan tất cả
         val allTrips = tripsByAgent.values.flatten()
-        val grandTotalFuelVnd = allTrips.sumOf { CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref) }
+        val grandTotalFuelVnd = allTrips.sumOf { CurrencyUtils.convertToVndWithMonthlyRate(it.fuelCost, it.fuelCurrency, sharedPref, it.month, it.year) }
         val grandTotalTrips = allTrips.size
 
         var pageNumber = 1
@@ -394,7 +394,7 @@ class FuelManagementActivity : AppCompatActivity() {
             // Sắp xếp chuyến theo ngày tăng dần (đầu tháng → cuối tháng)
             val sortedTrips = agentTrips.sortedBy { it.date }
 
-            val agentTotalVnd = sortedTrips.sumOf { CurrencyUtils.convertToVnd(it.fuelCost, it.fuelCurrency, sharedPref) }
+            val agentTotalVnd = sortedTrips.sumOf { CurrencyUtils.convertToVndWithMonthlyRate(it.fuelCost, it.fuelCurrency, sharedPref, it.month, it.year) }
 
             // Check space cho agent header
             if (y + 80 > tableBottom) {
@@ -460,7 +460,7 @@ class FuelManagementActivity : AppCompatActivity() {
                     )
                 }
 
-                val fuelVnd = CurrencyUtils.convertToVnd(trip.fuelCost, trip.fuelCurrency, sharedPref)
+                val fuelVnd = CurrencyUtils.convertToVndWithMonthlyRate(trip.fuelCost, trip.fuelCurrency, sharedPref, trip.month, trip.year)
                 val values = listOf(
                     (index + 1).toString(),
                     dateFormat.format(Date(trip.date)),

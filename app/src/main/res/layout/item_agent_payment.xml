@@ -57,6 +57,16 @@
                 android:maxLines="2"
                 android:ellipsize="end" />
 
+            <TextView
+                android:id="@+id/tvPaymentDebtMonth"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Đóng cho: 01/2026"
+                android:textColor="@color/primary_gold"
+                android:textSize="12sp"
+                android:textStyle="italic" />
+
         </LinearLayout>
 
         <!-- Delete button -->
